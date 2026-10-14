@@ -139,6 +139,64 @@ describe("Element events", function () {
   });
 });
 
+describe("Input value tracking", () => {
+  let input, instance, server;
+  const suggestRequests = () => server.requests.filter((request) => request.url.includes("/suggest/"));
+  const type = (value) => {
+    input.value = value;
+    input.dispatchEvent(new Event("input"));
+  };
+
+  beforeEach(() => {
+    Suggestions.resetTokens();
+    server = helpers.createServer();
+    input = document.createElement("input");
+    document.body.append(input);
+    instance = new Suggestions(input, { serviceUrl: "/some/url", type: "NAME", deferRequestBy: 0, noCache: true });
+    helpers.returnGoodStatus(server);
+  });
+
+  afterEach(() => {
+    instance.dispose();
+    input.remove();
+    server.restore();
+  });
+
+  it("Should ignore input event with the same value", () => {
+    type("A");
+    type("A");
+    expect(suggestRequests()).toHaveLength(1);
+
+    type("AB");
+    expect(suggestRequests()).toHaveLength(2);
+  });
+
+  it("Should take value changed without events into account on focus", async () => {
+    type("A");
+    input.value = "";
+    input.focus();
+    await expect.poll(() => instance.currentValue).toEqual("");
+
+    type("A");
+
+    expect(suggestRequests()).toHaveLength(2);
+  });
+
+  it("Should not trigger `onSelect` when selecting suggestion that is already set", async () => {
+    const onSelect = vi.fn();
+    const suggestion = { value: "Some value", unrestricted_value: "Some value", data: {} };
+    instance.setOptions({ onSelect });
+    type("S");
+    suggestRequests()[0].respond(...helpers.responseFor([suggestion]));
+    await expect.poll(() => instance.suggestions).toHaveLength(1);
+
+    instance.setSuggestion(suggestion);
+    await instance.select(0);
+
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
 describe("Dispose", () => {
   let input, server, parentInput, parentInstance;
   const serviceUrl = "/some/url";

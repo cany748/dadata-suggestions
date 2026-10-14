@@ -214,6 +214,58 @@ describe("Keyboard", () => {
     expect(input.value).toEqual("A");
     expect(instance.visible).toBe(true);
   });
+  describe("default actions", () => {
+    const create = (options) => {
+      instance = new Suggestions(input, { serviceUrl, type: "country", deferRequestBy: 0, ...options });
+      helpers.returnGoodStatus(server);
+    };
+
+    it.each(["ArrowUp", "ArrowDown", "Escape", "Tab", "Enter", " ", "a", "Backspace"])(
+      "%s should NOT be prevented when suggestions are hidden",
+      (key) => {
+        create({ tabDisabled: true, triggerSelectOnSpace: true });
+
+        expect(keydown(key).defaultPrevented).toBe(false);
+      },
+    );
+
+    it.each(["ArrowUp", "ArrowDown", "Escape", "Enter"])("%s should be prevented when suggestions are visible", async (key) => {
+      await showSuggestions();
+
+      expect(keydown(key).defaultPrevented).toBe(true);
+    });
+
+    it.each(["a", "1", "Backspace", "Delete"])("%s should NOT be prevented when suggestions are visible", async (key) => {
+      await showSuggestions();
+
+      expect(keydown(key).defaultPrevented).toBe(false);
+    });
+
+    it("ENTER should be prevented even when `triggerSelectOnEnter` is false", async () => {
+      await showSuggestions({ triggerSelectOnEnter: false });
+
+      expect(keydown("Enter").defaultPrevented).toBe(true);
+    });
+
+    it("SPACE should be prevented only with `triggerSelectOnSpace` and cursor at the end", async () => {
+      await showSuggestions({ triggerSelectOnSpace: false });
+      expect(keydown(" ").defaultPrevented).toBe(false);
+
+      instance.setOptions({ triggerSelectOnSpace: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+      expect(keydown(" ").defaultPrevented).toBe(true);
+    });
+
+    it("Should ignore all keys while disabled", async () => {
+      await showSuggestions({ tabDisabled: true });
+      instance.disable();
+
+      for (const key of ["ArrowDown", "Enter", "Escape", "Tab"]) {
+        expect(keydown(key).defaultPrevented).toBe(false);
+      }
+    });
+  });
+
   it("Should prevent default action of navigation keys but not of regular keys", async () => {
     await showSuggestions();
 
