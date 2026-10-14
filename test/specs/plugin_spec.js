@@ -533,6 +533,18 @@ describe("Typing", () => {
     helpers.hitEnter(input);
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ value: "Afghanistan" }), true);
   });
+  it("Should select fetched suggestion synchronously", async () => {
+    const onSelect = vi.fn();
+    create({ deferRequestBy: 0, onSelect });
+    type("A");
+    respondTo(suggestRequests()[0], fixtures.A);
+    await expect.poll(shownValues).toHaveLength(3);
+
+    helpers.keydown(input, "ArrowDown");
+    helpers.hitEnter(input);
+
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ value: "Afghanistan" }), true);
+  });
   it("Should request repeated query again when `noCache` is set", async () => {
     create({ deferRequestBy: 0, noCache: true });
     type("A");

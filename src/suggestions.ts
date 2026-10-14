@@ -882,12 +882,24 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   updateSuggestions(query: string) {
-    this.fetchPhase = whenReady(this.fetchSuggestions(query), (suggestions) => {
+    const fetchPhase = whenReady(this.fetchSuggestions(query), (suggestions) => {
       if (suggestions) {
         this.assignSuggestions(suggestions);
       }
       return suggestions;
     });
+    this.fetchPhase = fetchPhase;
+
+    // once fetched, keep plain value so that later selection happens synchronously
+    if (fetchPhase instanceof Promise) {
+      fetchPhase
+        .then((suggestions) => {
+          if (this.fetchPhase === fetchPhase) {
+            this.fetchPhase = suggestions;
+          }
+        })
+        .catch(() => {});
+    }
   }
 
   /**
