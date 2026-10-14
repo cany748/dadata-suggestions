@@ -767,6 +767,35 @@ describe("Public API", () => {
     server.restore();
   });
 
+  describe("disable() / enable()", () => {
+    it("Should hide suggestions, abort request and ignore input while disabled", async () => {
+      create({ deferRequestBy: 0 });
+      search("A").respond(...helpers.responseFor(countries));
+      await expect.poll(() => instance.visible).toBe(true);
+      const pending = search("Al");
+
+      instance.disable();
+
+      expect(instance.isUnavailable()).toBe(true);
+      expect(instance.visible).toBe(false);
+      expect(pending.aborted).toBe(true);
+      input.value = "Alb";
+      input.dispatchEvent(new Event("input"));
+      expect(suggestRequests()).toHaveLength(2);
+    });
+    it("Should request suggestions again after enable", () => {
+      create({ deferRequestBy: 0 });
+      instance.disable();
+
+      instance.enable();
+      input.value = "A";
+      input.dispatchEvent(new Event("input"));
+
+      expect(instance.isUnavailable()).toBe(false);
+      expect(suggestRequests()).toHaveLength(1);
+    });
+  });
+
   describe("clear()", () => {
     it("Should reset value and invalidate current selection", async () => {
       const onInvalidateSelection = vi.fn();

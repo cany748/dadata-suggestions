@@ -452,6 +452,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   public cancelFocus: boolean;
   public visible: boolean;
   public dropdownDisabled: boolean;
+  public disabled: boolean;
   public requestMode!: (typeof requestModes)[keyof typeof requestModes];
 
   constructor(el: HTMLInputElement, options: Options<T>) {
@@ -477,6 +478,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.cancelFocus = false;
     this.visible = false;
     this.dropdownDisabled = false;
+    this.disabled = false;
 
     // if it stops working, see https://stackoverflow.com/q/15738259
     // chrome is constantly changing this logic
@@ -535,6 +537,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     // Check mandatory options
     this.requestMode = requestModes[this.options.requestMode];
     if (!this.requestMode) {
+      this.disable();
       throw new Error(
         `\`requestMode\` option is incorrect! Must be one of: ${Object.keys(requestModes)
           .map((name) => `"${name}"`)
@@ -554,6 +557,22 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.cachedResponse = {};
     this.enrichmentCache = {};
     this.badQueries = [];
+  }
+
+  disable() {
+    this.disabled = true;
+    this.abortRequest();
+    if (this.visible) {
+      this.hide();
+    }
+  }
+
+  enable() {
+    this.disabled = false;
+  }
+
+  isUnavailable() {
+    return this.disabled;
   }
 
   clear() {
@@ -1205,7 +1224,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   onElementBlur() {
     // dropdown is disabled while selected suggestion is being enriched,
     // selecting again would abort the enrichment
-    if (this.options.triggerSelectOnBlur && !this.dropdownDisabled) {
+    if (this.options.triggerSelectOnBlur && !this.dropdownDisabled && !this.isUnavailable()) {
       // For NAMEs selecting keeps suggestions list visible, so hide it
       const selecting = this.selectCurrentValueWhenReady({ noSpace: true });
       if (selecting instanceof Promise) {
@@ -1229,6 +1248,10 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   onElementKeyDown(e: KeyboardEvent) {
+    if (this.isUnavailable()) {
+      return;
+    }
+
     const key = getKey(e);
 
     if (!this.visible) {
@@ -1306,6 +1329,10 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   onElementKeyUp(e: KeyboardEvent | InputEvent) {
+    if (this.isUnavailable()) {
+      return;
+    }
+
     switch ("key" in e ? getKey(e) : undefined) {
       case KEYS.UP:
       case KEYS.DOWN:
@@ -1351,7 +1378,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   completeOnFocus() {
-    if (document.activeElement !== this.element) {
+    if (this.isUnavailable() || document.activeElement !== this.element) {
       return;
     }
 
