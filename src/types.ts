@@ -916,3 +916,20 @@ export type Options<T extends string = keyof SuggestionMap> = {
   onSelectNothing?: ((this: SuggestionsInput, query: string) => void) | null;
   onInvalidateSelection?: ((this: SuggestionsInput, suggestion: Suggestion<SuggestionData<T>>) => void) | null;
 };
+
+/** События, которые поле получает от подсказок; аргументы — в `event.detail` */
+export type SuggestionsEventMap = {
+  "suggestions-select": CustomEvent<[suggestion: Suggestion<unknown>, changed: boolean]>;
+  "suggestions-selectnothing": CustomEvent<[query: string]>;
+  "suggestions-invalidateselection": CustomEvent<[suggestion: Suggestion<unknown> | null]>;
+  "suggestions-fixdata": CustomEvent<[suggestion: Suggestion<unknown>] | null>;
+  "suggestions-set": CustomEvent<null>;
+  "suggestions-clear": CustomEvent<null>;
+  "suggestions-dispose": CustomEvent<null>;
+};
+
+declare global {
+  // Declaration merging requires an interface
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  interface HTMLElementEventMap extends SuggestionsEventMap {}
+}
