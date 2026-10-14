@@ -6,7 +6,7 @@ const EMAIL_TYPE = {
   noSuggestionsHint: false,
   matchers: [matchers.matchByNormalizedQuery()],
   isQueryRequestable(query) {
-    return query.includes("@");
+    return this.options.suggest_local || query.includes("@");
   },
 } satisfies SuggestionsType<SuggestionEmail>;
 

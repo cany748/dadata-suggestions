@@ -35,7 +35,7 @@ export const DEFAULT_OPTIONS = {
   enrichmentEnabled: true,
   formatResult: null,
   formatSelected: null,
-  geoLocation: false as boolean,
+  geoLocation: true as boolean,
   headers: null,
   hint: "Выберите вариант или продолжите ввод",
   language: null,
@@ -54,6 +54,7 @@ export const DEFAULT_OPTIONS = {
   params: {},
   preventBadQueries: false,
   requestMode: "suggest",
+  suggest_local: true,
   // основной url, может быть переопределен
   serviceUrl: "https://suggestions.dadata.ru/suggestions/api/4_1/rs",
   tabDisabled: false,
@@ -372,7 +373,6 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   static resetLocation() {
     locationRequest = null;
     detectedLocation = null;
-    DEFAULT_OPTIONS.geoLocation = true;
   }
 
   static resetTokens() {

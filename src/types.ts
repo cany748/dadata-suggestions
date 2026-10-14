@@ -801,6 +801,8 @@ export type Options<T extends string = keyof SuggestionMap> = {
   preventBadQueries?: boolean;
   /** Дозапрашивать полные данные выбранной подсказки */
   enrichmentEnabled?: boolean;
+  /** Для EMAIL: подсказывать по части адреса до `@` */
+  suggest_local?: boolean;
   /** `true` — определить местоположение по IP; объект или массив — передать как есть */
   geoLocation?: boolean | GeoLocation | GeoLocation[];
   /** Диапазон частей адреса, например `city-street` */

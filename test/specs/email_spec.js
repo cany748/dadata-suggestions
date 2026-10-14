@@ -29,6 +29,13 @@ describe("Email", function () {
     server.restore();
   });
 
+  it("Should request local part by default", function () {
+    input.value = "jam";
+    instance.onValueChange();
+
+    expect(server.requests.length).toEqual(1);
+  });
+
   it("Should not request until @ typed", function () {
     instance.setOptions({
       suggest_local: false,
