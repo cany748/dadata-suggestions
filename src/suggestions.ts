@@ -688,6 +688,26 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.badQueries = [];
   }
 
+  getSelection() {
+    return this.selection as Suggestion<SuggestionData<T>> | null;
+  }
+
+  getSelectedIndex() {
+    return this.selectedIndex;
+  }
+
+  getOptions() {
+    return this.options;
+  }
+
+  getInput() {
+    return this.element;
+  }
+
+  getCurrentValue() {
+    return this.currentValue;
+  }
+
   disable() {
     this.disabled = true;
     this.abortRequest();
