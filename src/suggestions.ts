@@ -1690,7 +1690,8 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /** @internal */
   completeOnFocus() {
-    if (this.isUnavailable() || document.activeElement !== this.element) {
+    const root = this.element.getRootNode() as Document | ShadowRoot;
+    if (this.isUnavailable() || root.activeElement !== this.element) {
       return;
     }
 

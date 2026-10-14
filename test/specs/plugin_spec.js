@@ -1028,3 +1028,33 @@ describe("Textarea", () => {
     expect(textarea.value).toEqual("Albania");
   });
 });
+
+describe("Shadow DOM", () => {
+  let host, input, instance, server;
+  const suggestRequests = () => server.requests.filter((request) => request.url.includes("/suggest/"));
+
+  beforeEach(() => {
+    Suggestions.resetTokens();
+    server = helpers.createServer();
+    host = document.createElement("div");
+    document.body.append(host);
+    input = document.createElement("input");
+    host.attachShadow({ mode: "open" }).append(input);
+  });
+
+  afterEach(() => {
+    instance.dispose();
+    host.remove();
+    server.restore();
+  });
+
+  it("Should request suggestions on focus of input inside shadow root", async () => {
+    input.value = "A";
+    instance = new Suggestions(input, { serviceUrl: "/some/url", type: "country", geoLocation: false });
+    helpers.returnGoodStatus(server);
+
+    input.focus();
+
+    await expect.poll(() => suggestRequests()).toHaveLength(1);
+  });
+});
