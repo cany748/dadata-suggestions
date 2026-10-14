@@ -7,6 +7,15 @@ export const KEYS = {
   DOWN: "ArrowDown",
 };
 
+export const KEY_CODES: Record<number, string> = {
+  13: KEYS.ENTER,
+  27: KEYS.ESC,
+  9: KEYS.TAB,
+  32: KEYS.SPACE,
+  38: KEYS.UP,
+  40: KEYS.DOWN,
+};
+
 export const CLASSES = {
   hint: "suggestions-hint",
   mobile: "suggestions-mobile",

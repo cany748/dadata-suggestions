@@ -44,6 +44,16 @@ describe("Keyboard navigation", function () {
     expect(input.value).toEqual(suggestions[0].value);
   });
 
+  it("Should recognize keys by `keyCode` when `key` is not set", async () => {
+    input.value = "A";
+    instance.onValueChange();
+    server.respond(helpers.responseFor(suggestions));
+    await expect.poll(() => instance.visible).toBe(true);
+    input.dispatchEvent(new KeyboardEvent("keydown", { keyCode: 40, bubbles: true, cancelable: true }));
+
+    expect(instance.selectedIndex).toBe(0);
+  });
+
   it("Should select last suggestion on UP key in textbox", async () => {
     instance.selectedIndex = -1;
 

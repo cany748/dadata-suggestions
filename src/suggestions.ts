@@ -1,5 +1,5 @@
 import { buildCacheKey, generateId, highlightMatches, isPlainObject, makeSuggestionLabel, objectsEqual, serialize, trigger } from "./utils";
-import { CLASSES, DATA_ATTR_KEY, KEYS } from "./constants";
+import { CLASSES, DATA_ATTR_KEY, KEYS, KEY_CODES } from "./constants";
 
 import { ADDRESS_TYPE } from "./types/address";
 import { NAME_TYPE } from "./types/name";
@@ -122,6 +122,10 @@ export class HttpError extends Error {
     this.response = response;
   }
 }
+
+// Programmatic events from code written for suggestions-jquery may set only `which`/`keyCode`
+// eslint-disable-next-line unicorn/prefer-keyboard-event-key
+const getKey = (e: KeyboardEvent) => e.key || KEY_CODES[e.which || e.keyCode];
 
 const isAbortError = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
@@ -1159,8 +1163,10 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   onElementKeyDown(e: KeyboardEvent) {
+    const key = getKey(e);
+
     if (!this.visible) {
-      switch (e.key) {
+      switch (key) {
         // If suggestions are hidden and user presses arrow down, display suggestions
         case KEYS.DOWN: {
           this.suggest();
@@ -1177,7 +1183,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       return;
     }
 
-    switch (e.key) {
+    switch (key) {
       case KEYS.ESC: {
         this.element.value = this.currentValue;
         this.hide();
@@ -1237,7 +1243,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   onElementKeyUp(e: KeyboardEvent | InputEvent) {
-    switch ("key" in e ? e.key : undefined) {
+    switch ("key" in e ? getKey(e) : undefined) {
       case KEYS.UP:
       case KEYS.DOWN:
       case KEYS.ENTER: {
