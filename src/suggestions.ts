@@ -164,6 +164,13 @@ const isAbortError = (error: unknown) => error instanceof DOMException && error.
 
 type FetchResult = { data: unknown; response: Response };
 type AbortablePromise<T> = Promise<T> & { abort: () => void };
+type MaybePromise<T> = T | Promise<T>;
+
+/**
+ * Вызывает `fn` сразу, если значение уже готово: колбэки на данные из кэша срабатывают синхронно, как в suggestions-jquery
+ */
+const whenReady = <T, R>(value: MaybePromise<T>, fn: (value: T) => R): MaybePromise<R> =>
+  value instanceof Promise ? value.then(fn) : fn(value);
 
 /**
  * fetch wrapper this returns a Promise with `abort` method
@@ -428,7 +435,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   public enrichmentCache: Record<string, SuggestionRecord>;
   public abortController: AbortController;
   public parentAbortController: AbortController | null;
-  public fetchPhase: Promise<SuggestionRecord[] | undefined>;
+  public fetchPhase: MaybePromise<SuggestionRecord[] | undefined>;
   public onChangeTimeout: ReturnType<typeof setTimeout> | null;
   public triggering: Record<string, boolean>;
   public wrapper!: HTMLElement;
@@ -607,17 +614,17 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   fixData() {
     const fullQuery = this.extendedCurrentValue();
     const currentValue = this.element.value;
-    let request: Promise<SuggestionRecord[] | undefined> = Promise.resolve([]);
+    let request: MaybePromise<SuggestionRecord[] | undefined> = [];
     if (this.isQueryRequestable(fullQuery)) {
       this.currentValue = fullQuery;
-      request = this.getSuggestions(fullQuery, {
+      request = this.fetchSuggestions(fullQuery, {
         count: 1,
         from_bound: null,
         to_bound: null,
       });
     }
 
-    void request.then((suggestions) => {
+    void whenReady(request, (suggestions) => {
       const suggestion = suggestions?.[0];
       if (suggestion) {
         this.selectSuggestion(suggestion, 0, currentValue, {
@@ -715,7 +722,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   updateSuggestions(query: string) {
-    this.fetchPhase = this.getSuggestions(query).then((suggestions) => {
+    this.fetchPhase = whenReady(this.fetchSuggestions(query), (suggestions) => {
       if (suggestions) {
         this.assignSuggestions(suggestions);
       }
@@ -728,9 +735,19 @@ class Suggestions<T extends string = keyof SuggestionMap> {
    * @return suggestions or `undefined` if nothing was fetched
    */
   async getSuggestions(query: string, customParams?: Record<string, unknown>, requestOptions?: RequestOptions) {
+    return this.fetchSuggestions(query, customParams, requestOptions);
+  }
+
+  /**
+   * Same as `getSuggestions`, but returns cached suggestions synchronously
+   */
+  fetchSuggestions(
+    query: string,
+    customParams?: Record<string, unknown>,
+    requestOptions?: RequestOptions,
+  ): MaybePromise<SuggestionRecord[] | undefined> {
     const options = this.options;
     const noCallbacks = requestOptions && requestOptions.noCallbacks;
-    const useEnrichmentCache = requestOptions && requestOptions.useEnrichmentCache;
     const method = (requestOptions && requestOptions.method) || this.requestMode.method;
     const params = this.constructRequestParams(query, customParams);
     const cacheKey = buildCacheKey(params);
@@ -746,17 +763,20 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       return;
     }
 
-    let result: FetchResult;
-    try {
-      result = await this.doGetSuggestions(params, method);
-    } catch (error) {
-      if (!noCallbacks && !isAbortError(error)) {
-        options.onSearchError.call(this.element, query, ...describeError(error), error);
-      }
-      return;
-    }
+    return this.doGetSuggestions(params, method).then(
+      (result) => this.handleResponse(result.data, query, cacheKey, requestOptions),
+      (error: unknown): undefined => {
+        if (!noCallbacks && !isAbortError(error)) {
+          options.onSearchError.call(this.element, query, ...describeError(error), error);
+        }
+      },
+    );
+  }
 
-    const response = result.data;
+  handleResponse(response: unknown, query: string, cacheKey: string, requestOptions?: RequestOptions): SuggestionRecord[] | undefined {
+    const options = this.options;
+    const noCallbacks = requestOptions && requestOptions.noCallbacks;
+    const useEnrichmentCache = requestOptions && requestOptions.useEnrichmentCache;
     const isValidResponse = this.processResponse(response);
     let suggestions;
     // if response is correct and current value has not been changed
@@ -931,7 +951,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return this.options.noSuggestionsHint || this.type.noSuggestionsHint;
   }
 
-  async enrichSuggestion(suggestion: SuggestionRecord, selectionOptions?: SelectionOptions): Promise<[SuggestionRecord, boolean]> {
+  enrichSuggestion(suggestion: SuggestionRecord, selectionOptions?: SelectionOptions): MaybePromise<[SuggestionRecord, boolean]> {
     if (
       !this.options.enrichmentEnabled ||
       !this.type.enrichmentEnabled ||
@@ -960,15 +980,24 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     // Set `currentValue` to make `processResponse` to consider enrichment response valid
     this.currentValue = query;
 
+    const toResult = (suggestions: SuggestionRecord[] | undefined): [SuggestionRecord, boolean] => {
+      const enrichedSuggestion = suggestions?.[0];
+      return enrichedSuggestion ? [enrichedSuggestion, true] : [suggestion, false];
+    };
+
     let suggestions;
     try {
-      suggestions = await this.getSuggestions(query, customParams, requestOptions);
-    } finally {
+      suggestions = this.fetchSuggestions(query, customParams, requestOptions);
+    } catch (error) {
       this.enableDropdown();
+      throw error;
     }
 
-    const enrichedSuggestion = suggestions?.[0];
-    return enrichedSuggestion ? [enrichedSuggestion, true] : [suggestion, false];
+    if (suggestions instanceof Promise) {
+      return suggestions.finally(() => this.enableDropdown()).then(toResult);
+    }
+    this.enableDropdown();
+    return toResult(suggestions);
   }
 
   /**
@@ -1177,10 +1206,13 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     // dropdown is disabled while selected suggestion is being enriched,
     // selecting again would abort the enrichment
     if (this.options.triggerSelectOnBlur && !this.dropdownDisabled) {
-      void this.selectCurrentValue({ noSpace: true }).finally(() => {
-        // For NAMEs selecting keeps suggestions list visible, so hide it
+      // For NAMEs selecting keeps suggestions list visible, so hide it
+      const selecting = this.selectCurrentValueWhenReady({ noSpace: true });
+      if (selecting instanceof Promise) {
+        void selecting.finally(() => this.hide());
+      } else {
         this.hide();
-      });
+      }
     } else {
       this.hide();
     }
@@ -1234,7 +1266,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
       case KEYS.ENTER: {
         if (this.options.triggerSelectOnEnter) {
-          void this.selectCurrentValue();
+          void this.selectCurrentValueWhenReady();
         }
         break;
       }
@@ -1242,10 +1274,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       case KEYS.SPACE: {
         if (this.options.triggerSelectOnSpace && this.isCursorAtEnd()) {
           e.preventDefault();
-          void this.selectCurrentValue({
-            continueSelecting: true,
-            dontEnrich: true,
-          }).then((index) => {
+          void whenReady(this.selectCurrentValueWhenReady({ continueSelecting: true, dontEnrich: true }), (index) => {
             // If all data fetched but nothing selected
             if (index !== -1) {
               return;
@@ -1364,6 +1393,13 @@ class Suggestions<T extends string = keyof SuggestionMap> {
    * @returns index of selected suggestion or -1 if nothing matched
    */
   async selectCurrentValue(selectionOptions?: SelectionOptions) {
+    return this.selectCurrentValueWhenReady(selectionOptions);
+  }
+
+  /**
+   * Same as `selectCurrentValue`, but selects synchronously when data is ready
+   */
+  selectCurrentValueWhenReady(selectionOptions?: SelectionOptions): MaybePromise<number> {
     // force onValueChange to be executed if it has been deferred
     if (this.onChangeTimeout) {
       clearTimeout(this.onChangeTimeout);
@@ -1371,16 +1407,16 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       this.onValueChange();
     }
 
-    const suggestions = await this.fetchPhase;
+    return whenReady(this.fetchPhase, (suggestions) => {
+      // When suggestion has already been selected and not modified
+      if (!suggestions || (this.selection && !this.visible)) {
+        return -1;
+      }
 
-    // When suggestion has already been selected and not modified
-    if (!suggestions || (this.selection && !this.visible)) {
-      return -1;
-    }
-
-    const index = this.findSuggestionIndex();
-    void this.select(index, selectionOptions);
-    return index;
+      const index = this.findSuggestionIndex();
+      void this.selectWhenReady(index, selectionOptions);
+      return index;
+    });
   }
 
   /**
@@ -1388,7 +1424,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
    */
   selectFoundSuggestion() {
     if (!this.requestMode.userSelect) {
-      void this.select(0, {});
+      void this.selectWhenReady(0, {});
     }
   }
 
@@ -1418,6 +1454,13 @@ class Suggestions<T extends string = keyof SuggestionMap> {
    * @param index index of suggestion to select. Can be -1
    */
   async select(index: number, selectionOptions?: SelectionOptions) {
+    return this.selectWhenReady(index, selectionOptions);
+  }
+
+  /**
+   * Same as `select`, but selects synchronously when no enrichment request is needed
+   */
+  selectWhenReady(index: number, selectionOptions?: SelectionOptions): MaybePromise<void> {
     // Prevent recursive execution
     if (this.triggering.Select) return;
 
@@ -1436,8 +1479,9 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     const currentValue = this.currentValue;
     const hasSameValues = this.hasSameValues(suggestion);
 
-    const [enrichedSuggestion, hasBeenEnriched] = await this.enrichSuggestion(suggestion, selectionOptions);
-    this.selectSuggestion(enrichedSuggestion, index, currentValue, { hasBeenEnriched, hasSameValues, ...selectionOptions });
+    return whenReady(this.enrichSuggestion(suggestion, selectionOptions), ([enrichedSuggestion, hasBeenEnriched]) => {
+      this.selectSuggestion(enrichedSuggestion, index, currentValue, { hasBeenEnriched, hasSameValues, ...selectionOptions });
+    });
   }
 
   /**
@@ -1563,7 +1607,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
 
     if (index && !Number.isNaN(+index)) {
-      void this.select(+index, {});
+      void this.selectWhenReady(+index, {});
     }
   }
 

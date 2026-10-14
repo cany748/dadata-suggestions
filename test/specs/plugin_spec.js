@@ -485,6 +485,23 @@ describe("Typing", () => {
     await expect.poll(shownValues).toEqual(["Afghanistan", "Albania", "Andorra"]);
     expect(suggestRequests()).toHaveLength(2);
   });
+  it("Should show cached suggestions and select one synchronously", async () => {
+    const onSelect = vi.fn();
+    create({ deferRequestBy: 0, onSelect });
+    type("A");
+    respondTo(suggestRequests()[0], fixtures.A);
+    await expect.poll(shownValues).toHaveLength(3);
+    type("Al");
+    respondTo(suggestRequests()[1], fixtures.Al);
+    await expect.poll(shownValues).toHaveLength(2);
+
+    type("A");
+    expect(shownValues()).toEqual(["Afghanistan", "Albania", "Andorra"]);
+
+    helpers.keydown(input, "ArrowDown");
+    helpers.hitEnter(input);
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ value: "Afghanistan" }), true);
+  });
   it("Should request repeated query again when `noCache` is set", async () => {
     create({ deferRequestBy: 0, noCache: true });
     type("A");
