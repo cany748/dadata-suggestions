@@ -98,77 +98,77 @@ $("#address").on("suggestions-select", (e, suggestion, changed) => {});
 
 ### Основные
 
-| Опция | Тип | По умолчанию | Описание |
-|---|---|---|---|
-| `type` | `string` | — | Тип подсказок без учёта регистра: `NAME`, `ADDRESS`, `FIAS`, `PARTY`, `EMAIL`, `BANK`, `FMS` или суффикс URL другого справочника (`country`, `currency`, `okved2`, `okpd2`, `fns_unit`, `fts_unit`, `court`, `metro`, `car_brand`, `mktu`, `postal_unit`) |
-| `token` | `string` | — | API-ключ DaData |
-| `count` | `number` | `5` | Количество подсказок |
-| `minChars` | `number` | `1` | Минимальная длина запроса |
-| `deferRequestBy` | `number` | `100` | Задержка перед запросом после ввода, мс |
-| `params` | `object \| (query) => object` | `{}` | Дополнительные параметры запроса |
-| `language` | `string` | — | Язык подсказок (`ru`, `en`) |
-| `enrichmentEnabled` | `boolean` | `true` | Дозапрашивать полные данные выбранной подсказки |
-| `geoLocation` | `boolean \| object \| object[]` | `true` | Приоритет подсказок по местоположению: `true` — определить по IP, объект или массив — передать как есть |
-| `suggest_local` | `boolean` | `true` | Для `EMAIL`: подсказывать по части адреса до `@` |
-| `requestMode` | `"suggest" \| "findById"` | `"suggest"` | `findById` ищет по идентификатору и выбирает первую подсказку без участия пользователя |
+| Опция               | Тип                             | По умолчанию | Описание                                                                                                                                                                                                                                                  |
+| ------------------- | ------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`              | `string`                        | —            | Тип подсказок без учёта регистра: `NAME`, `ADDRESS`, `FIAS`, `PARTY`, `EMAIL`, `BANK`, `FMS` или суффикс URL другого справочника (`country`, `currency`, `okved2`, `okpd2`, `fns_unit`, `fts_unit`, `court`, `metro`, `car_brand`, `mktu`, `postal_unit`) |
+| `token`             | `string`                        | —            | API-ключ DaData                                                                                                                                                                                                                                           |
+| `count`             | `number`                        | `5`          | Количество подсказок                                                                                                                                                                                                                                      |
+| `minChars`          | `number`                        | `1`          | Минимальная длина запроса                                                                                                                                                                                                                                 |
+| `deferRequestBy`    | `number`                        | `100`        | Задержка перед запросом после ввода, мс                                                                                                                                                                                                                   |
+| `params`            | `object \| (query) => object`   | `{}`         | Дополнительные параметры запроса                                                                                                                                                                                                                          |
+| `language`          | `string`                        | —            | Язык подсказок (`ru`, `en`)                                                                                                                                                                                                                               |
+| `enrichmentEnabled` | `boolean`                       | `true`       | Дозапрашивать полные данные выбранной подсказки                                                                                                                                                                                                           |
+| `geoLocation`       | `boolean \| object \| object[]` | `true`       | Приоритет подсказок по местоположению: `true` — определить по IP, объект или массив — передать как есть                                                                                                                                                   |
+| `suggest_local`     | `boolean`                       | `true`       | Для `EMAIL`: подсказывать по части адреса до `@`                                                                                                                                                                                                          |
+| `requestMode`       | `"suggest" \| "findById"`       | `"suggest"`  | `findById` ищет по идентификатору и выбирает первую подсказку без участия пользователя                                                                                                                                                                    |
 
 ### Запросы
 
-| Опция | Тип | По умолчанию | Описание |
-|---|---|---|---|
-| `serviceUrl` | `string` | `https://suggestions.dadata.ru/suggestions/api/4_1/rs` | Базовый адрес API |
-| `url` | `string` | — | Адрес, который заменяет `serviceUrl` с методом и типом для всех запросов |
-| `headers` | `object \| () => object` | — | Дополнительные HTTP-заголовки; функция вызывается перед каждым запросом |
-| `partner` | `string` | — | Значение заголовка `X-Partner` |
-| `paramName` | `string` | `"query"` | Имя параметра с введённым текстом |
-| `timeout` | `number` | `3000` | Таймаут запроса, мс |
-| `noCache` | `boolean` | `false` | Не кэшировать ответы |
-| `preventBadQueries` | `boolean` | `false` | Не отправлять запросы, которые начинаются с запроса без результатов |
+| Опция               | Тип                      | По умолчанию                                           | Описание                                                                 |
+| ------------------- | ------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `serviceUrl`        | `string`                 | `https://suggestions.dadata.ru/suggestions/api/4_1/rs` | Базовый адрес API                                                        |
+| `url`               | `string`                 | —                                                      | Адрес, который заменяет `serviceUrl` с методом и типом для всех запросов |
+| `headers`           | `object \| () => object` | —                                                      | Дополнительные HTTP-заголовки; функция вызывается перед каждым запросом  |
+| `partner`           | `string`                 | —                                                      | Значение заголовка `X-Partner`                                           |
+| `paramName`         | `string`                 | `"query"`                                              | Имя параметра с введённым текстом                                        |
+| `timeout`           | `number`                 | `3000`                                                 | Таймаут запроса, мс                                                      |
+| `noCache`           | `boolean`                | `false`                                                | Не кэшировать ответы                                                     |
+| `preventBadQueries` | `boolean`                | `false`                                                | Не отправлять запросы, которые начинаются с запроса без результатов      |
 
 ### Адреса
 
-| Опция | Тип | По умолчанию | Описание |
-|---|---|---|---|
-| `bounds` | `string` | — | Диапазон частей адреса, например `city-street` |
-| `constraints` | `object \| object[] \| Element \| string` | — | Ограничения поиска (`{ locations, label }`) или родительское поле: элемент, CSS-селектор или jQuery-коллекция |
-| `restrict_value` | `boolean` | `false` | Убирать из значения части адреса, заданные ограничением |
+| Опция            | Тип                                       | По умолчанию | Описание                                                                                                      |
+| ---------------- | ----------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
+| `bounds`         | `string`                                  | —            | Диапазон частей адреса, например `city-street`                                                                |
+| `constraints`    | `object \| object[] \| Element \| string` | —            | Ограничения поиска (`{ locations, label }`) или родительское поле: элемент, CSS-селектор или jQuery-коллекция |
+| `restrict_value` | `boolean`                                 | `false`      | Убирать из значения части адреса, заданные ограничением                                                       |
 
 ### Интерфейс
 
-| Опция | Тип | По умолчанию | Описание |
-|---|---|---|---|
-| `hint` | `string \| false` | `"Выберите вариант или продолжите ввод"` | Подсказка над списком, HTML |
-| `noSuggestionsHint` | `string \| false` | зависит от типа | Текст, когда ничего не найдено, HTML; `false` — скрыть список |
-| `autoSelectFirst` | `boolean` | `false` | Выделять первую подсказку |
-| `triggerSelectOnBlur` | `boolean` | `true` | Выбирать подходящую подсказку при потере фокуса |
-| `triggerSelectOnEnter` | `boolean` | `true` | Выбирать подходящую подсказку по Enter |
-| `triggerSelectOnSpace` | `boolean` | `false` | Выбирать подходящую подсказку по пробелу |
-| `tabDisabled` | `boolean` | `false` | Не уводить фокус по Tab, пока открыт список |
-| `floating` | `boolean` | `false` | Добавлять список в `body`, а не рядом с полем |
-| `containerClass` | `string` | `"suggestions-suggestions"` | CSS-класс списка |
-| `mobileWidth` | `number` | `600` | Ширина экрана, до которой включается мобильный режим |
-| `scrollOnFocus` | `boolean \| Element` | `false` | В мобильном режиме прокручивать к полю или к элементу при фокусе |
-| `closeDelay` | `number` | `0` | Задержка очистки списка после закрытия, мс; см. [Оформление](#оформление) |
-| `$helpers` | `Element \| Element[] \| string` | — | Элементы, клик по которым не закрывает список |
-| `initializeInterval` | `number` | `100` | Не используется, оставлена для совместимости |
+| Опция                  | Тип                              | По умолчанию                             | Описание                                                                  |
+| ---------------------- | -------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------- |
+| `hint`                 | `string \| false`                | `"Выберите вариант или продолжите ввод"` | Подсказка над списком, HTML                                               |
+| `noSuggestionsHint`    | `string \| false`                | зависит от типа                          | Текст, когда ничего не найдено, HTML; `false` — скрыть список             |
+| `autoSelectFirst`      | `boolean`                        | `false`                                  | Выделять первую подсказку                                                 |
+| `triggerSelectOnBlur`  | `boolean`                        | `true`                                   | Выбирать подходящую подсказку при потере фокуса                           |
+| `triggerSelectOnEnter` | `boolean`                        | `true`                                   | Выбирать подходящую подсказку по Enter                                    |
+| `triggerSelectOnSpace` | `boolean`                        | `false`                                  | Выбирать подходящую подсказку по пробелу                                  |
+| `tabDisabled`          | `boolean`                        | `false`                                  | Не уводить фокус по Tab, пока открыт список                               |
+| `floating`             | `boolean`                        | `false`                                  | Добавлять список в `body`, а не рядом с полем                             |
+| `containerClass`       | `string`                         | `"suggestions-suggestions"`              | CSS-класс списка                                                          |
+| `mobileWidth`          | `number`                         | `600`                                    | Ширина экрана, до которой включается мобильный режим                      |
+| `scrollOnFocus`        | `boolean \| Element`             | `false`                                  | В мобильном режиме прокручивать к полю или к элементу при фокусе          |
+| `closeDelay`           | `number`                         | `0`                                      | Задержка очистки списка после закрытия, мс; см. [Оформление](#оформление) |
+| `$helpers`             | `Element \| Element[] \| string` | —                                        | Элементы, клик по которым не закрывает список                             |
+| `initializeInterval`   | `number`                         | `100`                                    | Не используется, оставлена для совместимости                              |
 
 ## Колбэки
 
 Все колбэки вызываются с `this`, равным полю ввода.
 
-| Колбэк | Аргументы | Описание |
-|---|---|---|
-| `onSearchStart` | `(params)` | Перед запросом; `false` отменяет запрос |
-| `onSearchComplete` | `(query, suggestions)` | Ответ получен |
-| `onSearchError` | `(query, xhr, textStatus, errorThrown, error)` | Ошибка запроса; см. ниже |
-| `onSuggestionsFetch` | `(suggestions)` | Можно изменить или заменить список подсказок |
-| `onSelect` | `(suggestion, changed)` | Выбрана подсказка; `changed` — изменилось ли значение поля |
-| `onSelectNothing` | `(query)` | Подходящей подсказки нет |
-| `onInvalidateSelection` | `(suggestion)` | Выбранное значение изменено |
-| `beforeRender` | `(container)` | Перед показом списка |
-| `beforeFormat` | `(suggestion, query) => suggestion` | Меняет копию подсказки перед отображением |
-| `formatResult` | `(value, currentValue, suggestion, options) => html` | Разметка подсказки в списке |
-| `formatSelected` | `(suggestion) => string` | Значение, которое подставляется в поле |
+| Колбэк                  | Аргументы                                            | Описание                                                   |
+| ----------------------- | ---------------------------------------------------- | ---------------------------------------------------------- |
+| `onSearchStart`         | `(params)`                                           | Перед запросом; `false` отменяет запрос                    |
+| `onSearchComplete`      | `(query, suggestions)`                               | Ответ получен                                              |
+| `onSearchError`         | `(query, xhr, textStatus, errorThrown, error)`       | Ошибка запроса; см. ниже                                   |
+| `onSuggestionsFetch`    | `(suggestions)`                                      | Можно изменить или заменить список подсказок               |
+| `onSelect`              | `(suggestion, changed)`                              | Выбрана подсказка; `changed` — изменилось ли значение поля |
+| `onSelectNothing`       | `(query)`                                            | Подходящей подсказки нет                                   |
+| `onInvalidateSelection` | `(suggestion)`                                       | Выбранное значение изменено                                |
+| `beforeRender`          | `(container)`                                        | Перед показом списка                                       |
+| `beforeFormat`          | `(suggestion, query) => suggestion`                  | Меняет копию подсказки перед отображением                  |
+| `formatResult`          | `(value, currentValue, suggestion, options) => html` | Разметка подсказки в списке                                |
+| `formatSelected`        | `(suggestion) => string`                             | Значение, которое подставляется в поле                     |
 
 `onSearchError` получает аргументы в формате `$.ajax().fail()`. `xhr` — объект с полями `status`, `statusText`, `responseText`, `responseJSON` и методами `getResponseHeader()`, `getAllResponseHeaders()`. `textStatus` — `"error"` или `"timeout"`. Пятый аргумент `error` — исходная ошибка: `HttpError` (экспортируется из пакета), `TypeError` при сетевой ошибке или `DOMException` `"TimeoutError"`. Для ошибки запроса статуса `query` равен `null`.
 
@@ -178,15 +178,15 @@ $("#address").on("suggestions-select", (e, suggestion, changed) => {});
 
 События всплывают от поля ввода. Аргументы лежат в `event.detail` в виде массива; обработчики jQuery получают их отдельными аргументами после события.
 
-| Событие | `detail` |
-|---|---|
-| `suggestions-select` | `[suggestion, changed]` |
-| `suggestions-selectnothing` | `[query]` |
-| `suggestions-invalidateselection` | `[suggestion]` |
-| `suggestions-fixdata` | `[suggestion]` или `null`, если ничего не найдено |
-| `suggestions-set` | — |
-| `suggestions-clear` | — |
-| `suggestions-dispose` | — |
+| Событие                           | `detail`                                          |
+| --------------------------------- | ------------------------------------------------- |
+| `suggestions-select`              | `[suggestion, changed]`                           |
+| `suggestions-selectnothing`       | `[query]`                                         |
+| `suggestions-invalidateselection` | `[suggestion]`                                    |
+| `suggestions-fixdata`             | `[suggestion]` или `null`, если ничего не найдено |
+| `suggestions-set`                 | —                                                 |
+| `suggestions-clear`               | —                                                 |
+| `suggestions-dispose`             | —                                                 |
 
 ```js
 input.addEventListener("suggestions-select", (event) => {
@@ -196,25 +196,25 @@ input.addEventListener("suggestions-select", (event) => {
 
 ## Методы
 
-| Метод | Описание |
-|---|---|
-| `setOptions(options)` | Меняет опции |
-| `clear()` | Очищает поле, кэш и выбранную подсказку |
-| `clearCache()` | Очищает кэш |
-| `update()` | Запрашивает подсказки для текущего значения |
-| `setSuggestion(suggestion)` | Подставляет подсказку без запроса |
-| `fixData()` | Находит подсказку для текущего значения и выбирает её |
-| `hide()` | Скрывает список |
-| `disable()` / `enable()` | Отключает и включает подсказки |
-| `isUnavailable()` | Отключены ли подсказки |
-| `isInitialized()` | Инициализировано ли скрытое поле |
-| `dispose()` | Удаляет подсказки с поля |
-| `select(index)` | Выбирает подсказку по индексу, возвращает `Promise` |
-| `selectCurrentValue()` | Выбирает подсказку, подходящую к значению; `Promise` с индексом или `-1` |
-| `getSuggestions(query)` | `Promise` с подсказками для запроса |
-| `getGeoLocation()` | `Promise` с местоположением, которое передаётся в запросы |
-| `removeConstraint(id)` | Удаляет ограничение |
-| `getSelection()`, `getSelectedIndex()`, `getOptions()`, `getInput()`, `getCurrentValue()` | Текущее состояние |
+| Метод                                                                                     | Описание                                                                 |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `setOptions(options)`                                                                     | Меняет опции                                                             |
+| `clear()`                                                                                 | Очищает поле, кэш и выбранную подсказку                                  |
+| `clearCache()`                                                                            | Очищает кэш                                                              |
+| `update()`                                                                                | Запрашивает подсказки для текущего значения                              |
+| `setSuggestion(suggestion)`                                                               | Подставляет подсказку без запроса                                        |
+| `fixData()`                                                                               | Находит подсказку для текущего значения и выбирает её                    |
+| `hide()`                                                                                  | Скрывает список                                                          |
+| `disable()` / `enable()`                                                                  | Отключает и включает подсказки                                           |
+| `isUnavailable()`                                                                         | Отключены ли подсказки                                                   |
+| `isInitialized()`                                                                         | Инициализировано ли скрытое поле                                         |
+| `dispose()`                                                                               | Удаляет подсказки с поля                                                 |
+| `select(index)`                                                                           | Выбирает подсказку по индексу, возвращает `Promise`                      |
+| `selectCurrentValue()`                                                                    | Выбирает подсказку, подходящую к значению; `Promise` с индексом или `-1` |
+| `getSuggestions(query)`                                                                   | `Promise` с подсказками для запроса                                      |
+| `getGeoLocation()`                                                                        | `Promise` с местоположением, которое передаётся в запросы                |
+| `removeConstraint(id)`                                                                    | Удаляет ограничение                                                      |
+| `getSelection()`, `getSelectedIndex()`, `getOptions()`, `getInput()`, `getCurrentValue()` | Текущее состояние                                                        |
 
 Свойства `selection`, `suggestions`, `currentValue`, `options`, `visible`, `selectedIndex` доступны для чтения, как в suggestions-jquery.
 
