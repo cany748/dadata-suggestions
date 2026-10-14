@@ -1908,10 +1908,18 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
     const formatResult = this.options.formatResult ?? this.type.formatResult;
     const formatOptions = { unformattableTokens: this.type.unformattableTokens };
+    const { beforeFormat } = this.options;
+    const shown = beforeFormat
+      ? (beforeFormat.call(
+          this.element,
+          structuredClone(suggestion) as Suggestion<SuggestionData<T>>,
+          this.currentValue,
+        ) as SuggestionRecord)
+      : suggestion;
     html.push(
       formatResult
-        ? formatResult.call(this, suggestion.value, this.currentValue, suggestion as Suggestion<SuggestionData<T>>, formatOptions)
-        : this.formatResult(suggestion.value, this.currentValue, suggestion, formatOptions),
+        ? formatResult.call(this, shown.value, this.currentValue, shown as Suggestion<SuggestionData<T>>, formatOptions)
+        : this.formatResult(shown.value, this.currentValue, shown, formatOptions),
     );
 
     const labels = makeSuggestionLabel(this.suggestions, suggestion, this.type.fieldNames);

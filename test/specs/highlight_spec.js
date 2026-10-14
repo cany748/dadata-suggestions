@@ -24,6 +24,21 @@ describe("Highlight suggestions", function () {
     server.restore();
   });
 
+  it("Should display suggestion changed by `beforeFormat` without changing the original", async () => {
+    const beforeFormat = vi.fn((suggestion, query) => ({ ...suggestion, value: `${suggestion.value} (${query})` }));
+    instance.setOptions({ beforeFormat });
+    input.value = "japa";
+    instance.onValueChange();
+
+    server.respond(helpers.responseFor([{ value: "Japan", data: {} }]));
+    await expect.poll(() => instance.visible).toBe(true);
+
+    const items = instance.container.querySelectorAll(".suggestions-suggestion");
+    expect(items[0].innerHTML).toEqual(helpers.wrapFormattedValue("<strong>Japa</strong>n (<strong>japa</strong>)"));
+    expect(beforeFormat).toHaveBeenCalledWith(expect.objectContaining({ value: "Japan" }), "japa");
+    expect(instance.suggestions[0].value).toEqual("Japan");
+  });
+
   it("Should highlight search phrase, in the beginning of word", async () => {
     input.value = "japa";
     instance.onValueChange();

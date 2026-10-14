@@ -887,6 +887,9 @@ export type Options<T extends string = keyof SuggestionMap> = {
     | null;
   formatSelected?: ((this: Suggestions<T>, suggestion: Suggestion<SuggestionData<T>>) => string | null) | null;
   beforeRender?: (this: SuggestionsInput, container: HTMLElement) => void;
+  /** Меняет копию подсказки перед отображением в списке; сама подсказка не меняется */
+  beforeFormat?:
+    ((this: SuggestionsInput, suggestion: Suggestion<SuggestionData<T>>, query: string) => Suggestion<SuggestionData<T>>) | null;
   onSearchStart?: (this: SuggestionsInput, params: Record<string, unknown>) => void | boolean;
   onSearchComplete?: (this: SuggestionsInput, query: string, suggestions: Suggestion<SuggestionData<T>>[] | undefined) => void;
   /**
