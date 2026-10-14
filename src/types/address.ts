@@ -1,6 +1,6 @@
-import { fieldsAreNotEmpty, highlightMatches, isPlainObject, tokenize } from "../utils";
+import { fieldsAreNotEmpty, highlightMatches, indexObjectsById, isPlainObject, tokenize } from "../utils";
 import { matchers } from "../matchers";
-import type { ComposeValueOptions, Suggestion, SuggestionAddress, SuggestionsType } from "../types";
+import type { ComposeValueOptions, DataComponent, Suggestion, SuggestionAddress, SuggestionsType } from "../types";
 import type { Suggestions } from "../suggestions";
 
 export const ADDRESS_STOPWORDS = [
@@ -346,29 +346,7 @@ export const ADDRESS_COMPONENTS = [
     kladrFormat: { digits: 19 },
     fiasType: "flat_fias_id",
   },
-] as const;
-
-export type DataComponents = (typeof ADDRESS_COMPONENTS)[number];
-
-/**
- * Возвращает карту объектов по их идентификаторам.
- * Принимает на вход массив объектов и идентифицирующее поле.
- * Возвращает карты, ключом в которой является значение идентифицирующего поля, а значением — исходный объект.
- * Заодно добавляет объектам поле с порядковым номером.
- */
-const indexObjectsById = (objectsArray: readonly DataComponents[]) => {
-  const result = {} as Record<DataComponents["id"], { index: number } & DataComponents>;
-
-  for (const [idx, obj] of objectsArray.entries()) {
-    const key = obj.id;
-
-    const val = { index: idx };
-
-    result[key] = Object.assign(val, obj);
-  }
-
-  return result;
-};
+] as const satisfies readonly DataComponent[];
 
 const componentsUnderCityDistrict = ADDRESS_COMPONENTS.slice(
   ADDRESS_COMPONENTS.findIndex((component) => component.id === "city_district") + 1,
@@ -447,7 +425,7 @@ const getValueWithinConstraints = (
   suggestion: Suggestion<SuggestionAddress>,
   options?: ComposeValueOptions,
 ) => {
-  return composeValue(instance.getUnrestrictedData(suggestion.data), options);
+  return (instance.type.composeValue ?? composeValue)(instance.getUnrestrictedData(suggestion.data), options);
 };
 
 /*
@@ -457,7 +435,30 @@ const getValueWithinBounds = (instance: Suggestions<any>, suggestion: Suggestion
   // для корректного составления адреса нужен city_district_fias_id
   const data = instance.copyDataComponents(suggestion.data, [...instance.bounds.own, "city_district_fias_id"]);
 
-  return composeValue(data, options);
+  return (instance.type.composeValue ?? composeValue)(data, options);
+};
+
+export const getSuggestionValue: NonNullable<SuggestionsType<SuggestionAddress>["getSuggestionValue"]> = (instance, options) => {
+  let formattedValue = null;
+
+  if (options.hasSameValues) {
+    if (instance.options.restrict_value) {
+      // Can not use unrestricted address,
+      // because some components (from constraints) must be omitted
+      formattedValue = getValueWithinConstraints(instance, options.suggestion);
+    } else if (instance.bounds.own.length > 0) {
+      // Can not use unrestricted address,
+      // because only components from bounds must be included
+      formattedValue = getValueWithinBounds(instance, options.suggestion);
+    } else {
+      // Can use full unrestricted address
+      formattedValue = options.suggestion.unrestricted_value;
+    }
+  } else if (options.hasBeenEnriched && instance.options.restrict_value) {
+    formattedValue = getValueWithinConstraints(instance, options.suggestion, { excludeCityDistrict: true });
+  }
+
+  return formattedValue;
 };
 
 export const ADDRESS_TYPE = {
@@ -516,26 +517,5 @@ export const ADDRESS_TYPE = {
     return value;
   },
 
-  getSuggestionValue(instance, options) {
-    let formattedValue = null;
-
-    if (options.hasSameValues) {
-      if (instance.options.restrict_value) {
-        // Can not use unrestricted address,
-        // because some components (from constraints) must be omitted
-        formattedValue = getValueWithinConstraints(instance, options.suggestion);
-      } else if (instance.bounds.own.length > 0) {
-        // Can not use unrestricted address,
-        // because only components from bounds must be included
-        formattedValue = getValueWithinBounds(instance, options.suggestion);
-      } else {
-        // Can use full unrestricted address
-        formattedValue = options.suggestion.unrestricted_value;
-      }
-    } else if (options.hasBeenEnriched && instance.options.restrict_value) {
-      formattedValue = getValueWithinConstraints(instance, options.suggestion, { excludeCityDistrict: true });
-    }
-
-    return formattedValue;
-  },
+  getSuggestionValue,
 } satisfies SuggestionsType<SuggestionAddress>;

@@ -10,6 +10,19 @@ export const trigger = (element: EventTarget, eventName: string, detail?: unknow
   element.dispatchEvent(event);
 };
 
+/**
+ * Возвращает карту объектов по их `id`; заодно добавляет объектам порядковый номер `index`
+ */
+export const indexObjectsById = <T extends { id: string }>(objects: readonly T[]) => {
+  const result: Record<string, T & { index: number }> = {};
+
+  for (const [index, obj] of objects.entries()) {
+    result[obj.id] = { ...obj, index };
+  }
+
+  return result;
+};
+
 export const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== "object" || value === null) return false;
   const proto: unknown = Object.getPrototypeOf(value);

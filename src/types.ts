@@ -1,4 +1,3 @@
-import type { DataComponents } from "./types/address";
 import type { Suggestions } from "./suggestions";
 
 export type Suggestion<T> = {
@@ -698,9 +697,25 @@ export type SuggestionFms = {
   type: "0" | "1" | "2" | "3";
 };
 
+export type SuggestionFias = SuggestionAddress & {
+  /** ФИАС-код элемента планировочной структуры */
+  planning_structure_fias_id: string | null;
+  /** КЛАДР-код элемента планировочной структуры */
+  planning_structure_kladr_id: string | null;
+  /** Элемент планировочной структуры с типом */
+  planning_structure_with_type: string | null;
+  /** Тип элемента планировочной структуры (сокращённый) */
+  planning_structure_type: string | null;
+  /** Тип элемента планировочной структуры */
+  planning_structure_type_full: string | null;
+  /** Элемент планировочной структуры */
+  planning_structure: string | null;
+};
+
 export type SuggestionMap = {
   NAME: SuggestionName;
   ADDRESS: SuggestionAddress;
+  FIAS: SuggestionFias;
   PARTY: SuggestionParty;
   EMAIL: SuggestionEmail;
   BANK: SuggestionBank;
@@ -708,6 +723,17 @@ export type SuggestionMap = {
 };
 
 export type SuggestionAny = SuggestionMap[keyof SuggestionMap];
+
+/** Часть адреса для `bounds` и `constraints` */
+export type DataComponent = {
+  readonly id: string;
+  readonly fields: readonly string[];
+  readonly forBounds: boolean;
+  readonly forLocations: boolean;
+  readonly kladrFormat?: { readonly digits: number; readonly zeros?: number };
+  /** Поле с ФИАС-кодом этой части */
+  readonly fiasType?: string;
+};
 
 export type Matcher<T> = (query: string, suggestions: Suggestion<T>[]) => number;
 
@@ -733,8 +759,8 @@ export type SuggestionsType<T> = {
   /** Слова, которые не подсвечиваются */
   unformattableTokens?: string[];
   /** Части адреса в порядке от крупной к мелкой; используются для `bounds` и `constraints` */
-  dataComponents?: readonly DataComponents[];
-  dataComponentsById?: Record<string, DataComponents>;
+  dataComponents?: readonly DataComponent[];
+  dataComponentsById?: Record<string, DataComponent>;
   /** Определять местоположение клиента и передавать его в запросы */
   geoEnabled?: boolean;
   /** Дозапрашивать полные данные при выборе подсказки */
