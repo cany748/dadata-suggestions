@@ -829,6 +829,8 @@ export type Options<T extends string = keyof SuggestionMap> = {
   autoSelectFirst?: boolean;
   /** Ширина экрана, до которой включается мобильный режим */
   mobileWidth?: number;
+  /** В мобильном режиме прокручивать к полю (`true`) или к указанному элементу при фокусе */
+  scrollOnFocus?: boolean | Element;
   /** Рендерить список в `body`, а не рядом с полем */
   floating?: boolean;
   /** Не уводить фокус по Tab, пока открыт список */

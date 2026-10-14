@@ -55,6 +55,7 @@ export const DEFAULT_OPTIONS = {
   params: {},
   preventBadQueries: false,
   requestMode: "suggest",
+  scrollOnFocus: false,
   suggest_local: true,
   // основной url, может быть переопределен
   serviceUrl: "https://suggestions.dadata.ru/suggestions/api/4_1/rs",
@@ -453,6 +454,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   public visible: boolean;
   public dropdownDisabled: boolean;
   public disabled: boolean;
+  public isMobile: boolean;
   public initialized: boolean;
   public initializerAbortController: AbortController | null;
   public requestMode!: (typeof requestModes)[keyof typeof requestModes];
@@ -481,6 +483,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.visible = false;
     this.dropdownDisabled = false;
     this.disabled = false;
+    this.isMobile = false;
     this.initialized = false;
     this.initializerAbortController = null;
 
@@ -605,6 +608,20 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.checkLocation();
     this.setupConstraints();
     this.setBoundsOptions();
+    this.inferIsMobile();
+  }
+
+  inferIsMobile() {
+    this.isMobile = innerWidth <= this.options.mobileWidth;
+    this.container.classList.toggle(this.classes.mobile, this.isMobile);
+  }
+
+  scrollToTop() {
+    const scrollTarget = this.options.scrollOnFocus === true ? this.element : this.options.scrollOnFocus;
+
+    if (scrollTarget instanceof Element) {
+      scrollTarget.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   // Common public methods
@@ -1285,6 +1302,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.element.addEventListener("input", (e) => this.onElementKeyUp(e), { signal });
     this.element.addEventListener("blur", () => this.onElementBlur(), { signal });
     this.element.addEventListener("focus", () => this.onElementFocus(), { signal });
+    addEventListener("resize", () => this.inferIsMobile(), { signal });
   }
 
   unbindElementEvents() {
@@ -1453,9 +1471,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
 
     this.update();
-    if (innerWidth <= this.options.mobileWidth) {
-      this.setCursorAtEnd();
+    if (!this.isMobile) {
+      return;
     }
+
+    this.setCursorAtEnd();
+    this.scrollToTop();
   }
 
   isCursorAtEnd() {

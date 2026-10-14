@@ -81,9 +81,7 @@ export const PARTY_TYPE = {
     const formattedFIO = highlightMatches(suggestion.data?.management?.name, currentValue);
     let address = suggestion.data?.address?.value || "";
 
-    const isMobile = innerWidth <= this.options.mobileWidth;
-
-    if (isMobile) {
+    if (this.isMobile) {
       options.maxLength = 50;
     }
 
@@ -92,7 +90,7 @@ export const PARTY_TYPE = {
 
     if (address) {
       address = address.replace(/^(?:\d{6}|Россия),\s+/i, "");
-      address = isMobile
+      address = this.isMobile
         ? address.replace(new RegExp(`^([^${WORD_DELIMITERS}]+[${WORD_DELIMITERS}]+[^${WORD_DELIMITERS}]+).*`), "$1")
         : highlightMatches(address, currentValue, {
             unformattableTokens: ADDRESS_STOPWORDS,

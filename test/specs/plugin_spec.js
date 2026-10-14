@@ -543,6 +543,36 @@ describe("Typing", () => {
 
     await expect.poll(() => input.selectionStart).toBe("Albania".length);
   });
+  it("Should scroll to the input on focus on narrow screens when `scrollOnFocus` is set", async () => {
+    create({ mobileWidth: 100_000, scrollOnFocus: true });
+    const scrollIntoView = vi.spyOn(input, "scrollIntoView");
+
+    input.focus();
+
+    await expect.poll(() => scrollIntoView).toHaveBeenCalled();
+  });
+  it("Should not scroll on focus on wide screens", async () => {
+    create({ mobileWidth: NaN, scrollOnFocus: true });
+    const scrollIntoView = vi.spyOn(input, "scrollIntoView");
+
+    input.focus();
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+  it("Should switch mobile view on resize according to `mobileWidth`", () => {
+    create({ mobileWidth: innerWidth - 1 });
+    expect(instance.isMobile).toBe(false);
+
+    instance.setOptions({ mobileWidth: innerWidth });
+    expect(instance.isMobile).toBe(true);
+    expect(instance.container.classList).toContain("suggestions-mobile");
+
+    instance.options.mobileWidth = innerWidth - 1;
+    dispatchEvent(new Event("resize"));
+    expect(instance.isMobile).toBe(false);
+    expect(instance.container.classList).not.toContain("suggestions-mobile");
+  });
 });
 
 describe("Mouse", () => {
