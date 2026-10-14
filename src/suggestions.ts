@@ -12,6 +12,7 @@ import type {
   ConstraintOptions,
   FormatResultOptions,
   GeoLocation,
+  JqXhr,
   Options,
   Suggestion,
   SuggestionData,
@@ -115,13 +116,45 @@ const serviceMethods = {
 
 export class HttpError extends Error {
   response: Response;
+  responseText: string;
 
-  constructor(response: Response) {
+  constructor(response: Response, responseText = "") {
     super(`${response.status} ${response.statusText}`.trim());
     this.name = "HttpError";
     this.response = response;
+    this.responseText = responseText;
   }
 }
+
+const createXhr = (response?: Response, responseText = ""): JqXhr => {
+  let responseJSON: unknown;
+  try {
+    responseJSON = responseText ? JSON.parse(responseText) : undefined;
+  } catch {}
+
+  return {
+    readyState: response ? 4 : 0,
+    status: response?.status ?? 0,
+    statusText: response?.statusText ?? "",
+    responseText,
+    responseJSON,
+    getResponseHeader: (name) => response?.headers.get(name) ?? null,
+    getAllResponseHeaders: () => (response ? Array.from(response.headers, ([name, value]) => `${name}: ${value}`).join("\r\n") : ""),
+  };
+};
+
+/**
+ * Аргументы `onSearchError` в формате `$.ajax().fail()`: `[jqXHR, textStatus, errorThrown]`
+ */
+const describeError = (error: unknown, response?: Response): [JqXhr, string, string] => {
+  if (error instanceof HttpError) {
+    return [createXhr(error.response, error.responseText), "error", error.response.statusText];
+  }
+  if (error instanceof DOMException && error.name === "TimeoutError") {
+    return [createXhr(), "timeout", "timeout"];
+  }
+  return [createXhr(response), "error", error instanceof Error ? error.message : String(error)];
+};
 
 // Programmatic events from code written for suggestions-jquery may set only `which`/`keyCode`
 // eslint-disable-next-line unicorn/prefer-keyboard-event-key
@@ -142,10 +175,10 @@ const fetchJson = (url: string, init: RequestInit, timeout: number): AbortablePr
 
   const promise = fetch(url, { ...init, signal: controller.signal })
     .then(async (response) => {
-      if (!response.ok) {
-        throw new HttpError(response);
-      }
       const text = await response.text();
+      if (!response.ok) {
+        throw new HttpError(response, text);
+      }
       let data: unknown;
       try {
         data = JSON.parse(text);
@@ -718,7 +751,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       result = await this.doGetSuggestions(params, method);
     } catch (error) {
       if (!noCallbacks && !isAbortError(error)) {
-        options.onSearchError.call(this.element, query, error);
+        options.onSearchError.call(this.element, query, ...describeError(error), error);
       }
       return;
     }
@@ -962,21 +995,22 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       request = statusRequests[requestKey] = this.request("status");
     }
 
-    const triggerError = (error: unknown) => {
+    const triggerError = (error: unknown, response?: Response) => {
       // If unauthorized
       if (typeof this.options.onSearchError === "function") {
-        this.options.onSearchError.call(this.element, null, error);
+        this.options.onSearchError.call(this.element, null, ...describeError(error, response), error);
       }
     };
 
     request
       .then(({ data: status, response }) => {
         if (!isPlainObject(status) || !status.search) {
-          throw new Error("Service Unavailable");
+          triggerError(new Error("Service Unavailable"), response);
+          return;
         }
         Object.assign(this.status, status, { plan: response.headers.get("X-Plan") });
       })
-      .catch(triggerError);
+      .catch((error: unknown) => triggerError(error));
   }
 
   checkLocation() {

@@ -62,7 +62,9 @@ describe("Status features", function () {
 
     server.respond([200, { "Content-type": "application/json" }, "null"]);
 
-    await expect.poll(() => onSearchError).toHaveBeenCalledWith(null, expect.objectContaining({ message: "Service Unavailable" }));
+    await expect
+      .poll(() => onSearchError)
+      .toHaveBeenCalledWith(null, expect.objectContaining({ status: 200 }), "error", "Service Unavailable", expect.any(Error));
   });
 
   it("Should use url param (if it passed) instead of serviceUrl", function () {

@@ -764,6 +764,17 @@ export type SuggestionsType<T> = {
 /** Данные подсказки: для известных типов — из `SuggestionMap`, для остальных неизвестны */
 export type SuggestionData<T extends string> = T extends keyof SuggestionMap ? SuggestionMap[T] : unknown;
 
+/** Объект ответа в духе jqXHR из suggestions-jquery */
+export type JqXhr = {
+  readyState: number;
+  status: number;
+  statusText: string;
+  responseText: string;
+  responseJSON: unknown;
+  getResponseHeader: (name: string) => string | null;
+  getAllResponseHeaders: () => string;
+};
+
 export type GeoLocation = Record<string, string | number>;
 
 export type ConstraintOptions = {
@@ -838,7 +849,19 @@ export type Options<T extends string = keyof SuggestionMap> = {
   beforeRender?: (this: HTMLInputElement, container: HTMLElement) => void;
   onSearchStart?: (this: HTMLInputElement, params: Record<string, unknown>) => void | boolean;
   onSearchComplete?: (this: HTMLInputElement, query: string, suggestions: Suggestion<SuggestionData<T>>[] | undefined) => void;
-  onSearchError?: (this: HTMLInputElement, query: string | null, error: unknown) => void;
+  /**
+   * Ошибка запроса. `query` — `null` для запроса статуса.
+   * Аргументы `xhr`, `textStatus` и `errorThrown` повторяют `$.ajax().fail()`, `error` — исходная ошибка:
+   * `HttpError`, `TypeError` при сетевой ошибке или `DOMException` `"TimeoutError"`
+   */
+  onSearchError?: (
+    this: HTMLInputElement,
+    query: string | null,
+    xhr: JqXhr,
+    textStatus: string,
+    errorThrown: string,
+    error: unknown,
+  ) => void;
   onSuggestionsFetch?:
     ((this: HTMLInputElement, suggestions: Suggestion<SuggestionData<T>>[]) => Suggestion<SuggestionData<T>>[] | void) | null;
   onSelect?: ((this: HTMLInputElement, suggestion: Suggestion<SuggestionData<T>>, changed: boolean) => void) | null;

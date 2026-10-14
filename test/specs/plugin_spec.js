@@ -1,5 +1,5 @@
 import helpers from "../helpers";
-import { DEFAULT_OPTIONS, Suggestions } from "@/suggestions";
+import { DEFAULT_OPTIONS, HttpError, Suggestions } from "@/suggestions";
 import { DATA_ATTR_KEY } from "@/constants";
 
 describe("Base features", function () {
@@ -663,8 +663,25 @@ describe("Request errors", () => {
     request.error();
 
     await expect.poll(() => onSearchError.mock.calls.length).toBe(1);
-    expect(onSearchError.mock.calls[0][0]).toEqual("A");
-    expect(onSearchError.mock.calls[0][1]).toBeInstanceOf(TypeError);
+    const [query, xhr, textStatus, , error] = onSearchError.mock.calls[0];
+    expect(query).toEqual("A");
+    expect(xhr.status).toBe(0);
+    expect(textStatus).toEqual("error");
+    expect(error).toBeInstanceOf(TypeError);
+  });
+  it("Should report HTTP error to `onSearchError` like `$.ajax`", async () => {
+    search().respond(500, { "X-Error": "boom" }, '{"message":"Internal"}');
+
+    await expect.poll(() => onSearchError.mock.calls.length).toBe(1);
+    const [query, xhr, textStatus, errorThrown, error] = onSearchError.mock.calls[0];
+    expect(query).toEqual("A");
+    expect(xhr.status).toBe(500);
+    expect(xhr.responseText).toEqual('{"message":"Internal"}');
+    expect(xhr.responseJSON).toEqual({ message: "Internal" });
+    expect(xhr.getResponseHeader("X-Error")).toEqual("boom");
+    expect(textStatus).toEqual("error");
+    expect(errorThrown).toEqual("");
+    expect(error).toBeInstanceOf(HttpError);
   });
   it("Should complete search without suggestions when response body is empty", async () => {
     const onSearchComplete = vi.fn();
@@ -688,8 +705,11 @@ describe("Request errors", () => {
 
     expect(request.aborted).toBe(true);
     await expect.poll(() => onSearchError.mock.calls.length).toBe(1);
-    expect(onSearchError.mock.calls[0][0]).toEqual("A");
-    expect(onSearchError.mock.calls[0][1].name).toEqual("TimeoutError");
+    const [query, , textStatus, errorThrown, error] = onSearchError.mock.calls[0];
+    expect(query).toEqual("A");
+    expect(textStatus).toEqual("timeout");
+    expect(errorThrown).toEqual("timeout");
+    expect(error.name).toEqual("TimeoutError");
   });
   it("Should send `X-Partner` header if `partner` option set", () => {
     instance.setOptions({ partner: " partner-id " });
