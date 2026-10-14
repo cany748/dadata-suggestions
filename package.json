@@ -14,6 +14,10 @@
   "bugs": {
     "url": "https://github.com/cany748/dadata-suggestions/issues"
   },
+  "sideEffects": [
+    "**/*.css",
+    "./dist/dadata-suggestions.iife.js"
+  ],
   "exports": {
     ".": {
       "types": "./dist/main.d.ts",

@@ -1,3 +1,6 @@
+/**
+ * Цвета задаются CSS-переменными: их можно переопределить на любом родителе поля или списка
+ */
 .suggestions-nowrap {
   white-space: nowrap;
 }
@@ -5,14 +8,8 @@
  * Основной INPUT
  */
 .suggestions-input {
-  -ms-box-sizing: border-box;
-  -moz-box-sizing: border-box;
-  -webkit-box-sizing: border-box;
   box-sizing: border-box;
   width: 100%;
-}
-.suggestions-input::-ms-clear {
-  display: none;
 }
 .suggestions-wrapper {
   position: relative;
@@ -20,61 +17,58 @@
   padding: 0;
   vertical-align: top;
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 /**
  * Выпадающий блок с найденными подсказками
  */
 .suggestions-suggestions {
-  background: #fff;
-  border: 1px solid #999;
-  -ms-box-sizing: border-box;
-  -moz-box-sizing: border-box;
-  -webkit-box-sizing: border-box;
+  background: var(--suggestions-background, #fff);
+  border: 1px solid var(--suggestions-border-color, #999);
   box-sizing: border-box;
   cursor: default;
   left: 0;
   min-width: 100%;
   position: absolute;
-  z-index: 9999;
+  z-index: var(--suggestions-z-index, 9999);
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 .suggestions-suggestions strong {
   font-weight: normal;
-  color: #3399ff;
+  color: var(--suggestions-highlight-color, #3399ff);
 }
 .suggestions-suggestions.suggestions-mobile {
   border-style: none;
 }
 .suggestions-suggestions.suggestions-mobile .suggestions-suggestion {
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--suggestions-mobile-divider-color, #ddd);
 }
 /**
  * Контейнер для одной подсказки
  */
 .suggestions-suggestion {
-  padding: 4px 4px;
+  padding: var(--suggestions-padding, 4px);
   overflow: hidden;
 }
 .suggestions-suggestion:hover {
-  background: #f7f7f7;
+  background: var(--suggestions-hover-background, #f7f7f7);
 }
 /**
  * Выбранная (активная) подсказка
  */
-.suggestions-selected {
-  background: #f0f0f0;
-}
+.suggestions-selected,
 .suggestions-selected:hover {
-  background: #f0f0f0;
+  background: var(--suggestions-selected-background, #f0f0f0);
 }
 /**
  * Информационный блок в верхней части выпадашки с подсказками
  */
 .suggestions-hint {
-  padding: 4px 4px;
+  padding: var(--suggestions-padding, 4px);
   white-space: nowrap;
   overflow: hidden;
-  color: #777;
+  color: var(--suggestions-secondary-color, #777);
   font-size: 85%;
   line-height: 20px;
 }
@@ -82,7 +76,7 @@
  * Дополнительный текст в подсказке, который идет второй строкой
  */
 .suggestions-subtext {
-  color: #777;
+  color: var(--suggestions-secondary-color, #777);
 }
 /**
  * Размещает дополнительный текст в одну строку с основным текстом подсказки
@@ -101,6 +95,16 @@
   width: 2px;
 }
 /**
+ * Подпись, которая отличает подсказки с одинаковым текстом
+ */
+.suggestions-subtext_label {
+  margin: 0 0 0 0.25em;
+  border-radius: 3px;
+  padding: 0 3px;
+  background: var(--suggestions-label-background, #f5f5f5);
+  font-size: 85%;
+}
+/**
  * Объявления для скринридеров, визуально скрыты
  */
 .suggestions-live {
@@ -117,12 +121,12 @@
 .suggestions-promo {
   font-size: 85%;
   display: none;
-  color: #777;
+  color: var(--suggestions-secondary-color, #777);
   padding: 4px;
   text-align: center;
 }
 .suggestions-promo a {
-  color: #777;
+  color: var(--suggestions-secondary-color, #777);
   display: block;
   filter: grayscale(100%);
   line-height: 20px;
@@ -146,11 +150,11 @@
 .suggestions-value[data-suggestion-status="LIQUIDATED"] {
   position: relative;
 }
-.suggestions-value[data-suggestion-status="LIQUIDATED"]:after {
+.suggestions-value[data-suggestion-status="LIQUIDATED"]::after {
   position: absolute;
   left: 0;
   right: 0;
   top: 50%;
-  border-top: 1px solid rgba(0, 0, 0, 0.4);
+  border-top: 1px solid var(--suggestions-strikethrough-color, rgb(0 0 0 / 40%));
   content: "";
 }
