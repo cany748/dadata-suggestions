@@ -369,6 +369,20 @@ describe("Base features", function () {
       expect(server.requests[0].requestHeaders["X-my-header"]).toEqual("blabla");
     });
 
+    it("Should send HTTP headers returned by `headers` function", function () {
+      let token = "first";
+      instance.setOptions({
+        headers: () => ({ "X-my-header": token }),
+      });
+      input.value = "jam";
+      instance.onValueChange();
+      token = "second";
+      input.value = "jamb";
+      instance.onValueChange();
+
+      expect(server.requests.map((request) => request.requestHeaders["X-my-header"])).toEqual(["first", "second"]);
+    });
+
     it("Should include version info in requests", function () {
       input.value = "jam";
       instance.onValueChange();

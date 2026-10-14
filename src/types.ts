@@ -822,7 +822,8 @@ export type Options<T extends string = keyof SuggestionMap> = {
   /** Адрес, который заменяет `serviceUrl` + метод + тип для всех запросов */
   url?: string | null;
   requestMode?: "suggest" | "findById";
-  headers?: Record<string, string> | null;
+  /** Дополнительные HTTP-заголовки или функция, которая возвращает их перед каждым запросом */
+  headers?: Record<string, string> | (() => Record<string, string>) | null;
   /** Дополнительные параметры тела запроса */
   params?: Record<string, unknown> | ((this: HTMLInputElement, query: string) => Record<string, unknown>);
   /** Имя параметра запроса с введённым текстом */

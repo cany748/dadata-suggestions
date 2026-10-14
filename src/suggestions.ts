@@ -831,7 +831,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
 
     const headers: Record<string, string> = httpMethod === "POST" ? { "Content-Type": "application/json" } : {};
-    Object.assign(headers, this.options.headers);
+    Object.assign(headers, typeof this.options.headers === "function" ? this.options.headers() : this.options.headers);
     if (token) {
       headers.Authorization = `Token ${token}`;
     }
