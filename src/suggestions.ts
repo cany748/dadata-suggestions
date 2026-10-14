@@ -36,6 +36,7 @@ const types = {
 export const DEFAULT_OPTIONS = {
   $helpers: null,
   autoSelectFirst: false,
+  closeDelay: 0,
   containerClass: "suggestions-suggestions",
   count: 5,
   deferRequestBy: 100,
@@ -461,6 +462,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   public parentAbortController: AbortController | null;
   public fetchPhase: MaybePromise<SuggestionRecord[] | undefined>;
   public onChangeTimeout: ReturnType<typeof setTimeout> | null;
+  public closeTimeout: ReturnType<typeof setTimeout> | null;
   public triggering: Record<string, boolean>;
   public wrapper!: HTMLElement;
   public options: ResolvedOptions<T>;
@@ -497,6 +499,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.parentAbortController = null;
     this.fetchPhase = new Promise(() => {});
     this.onChangeTimeout = null;
+    this.closeTimeout = null;
     this.triggering = {};
     this.options = { ...DEFAULT_OPTIONS, ...options };
     this.classes = CLASSES;
@@ -1890,9 +1893,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       options.beforeRender.call(this.element, this.getRenderContainer());
     }
 
-    if (this.container) {
-      this.container.style.display = "";
+    if (this.closeTimeout) {
+      clearTimeout(this.closeTimeout);
+      this.closeTimeout = null;
     }
+    this.container.style.display = "";
+    this.container.classList.add(this.classes.active);
     this.visible = true;
   }
 
@@ -1950,8 +1956,20 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       return;
     }
 
-    this.container.style.display = "none";
-    this.container.replaceChildren();
+    const container = this.container;
+    const clear = () => {
+      this.closeTimeout = null;
+      container.style.display = "none";
+      container.replaceChildren();
+    };
+
+    container.classList.remove(this.classes.active);
+    if (this.closeTimeout) clearTimeout(this.closeTimeout);
+    if (this.options.closeDelay > 0) {
+      this.closeTimeout = setTimeout(clear, this.options.closeDelay);
+    } else {
+      clear();
+    }
   }
 
   activate(index: number) {

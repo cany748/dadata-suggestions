@@ -17,6 +17,7 @@ export const KEY_CODES: Record<number, string> = {
 };
 
 export const CLASSES = {
+  active: "suggestions-active",
   hint: "suggestions-hint",
   mobile: "suggestions-mobile",
   nowrap: "suggestions-nowrap",

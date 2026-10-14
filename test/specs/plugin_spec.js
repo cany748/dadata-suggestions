@@ -867,6 +867,26 @@ describe("Public API", () => {
     server.restore();
   });
 
+  describe("closeDelay", () => {
+    it("Should mark open dropdown as active and clear it after `closeDelay`", async () => {
+      create({ deferRequestBy: 0, closeDelay: 200 });
+      search("A").respond(...helpers.responseFor(countries));
+      await expect.poll(() => instance.visible).toBe(true);
+      expect(instance.container.classList).toContain("suggestions-active");
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+      helpers.keydown(input, "Escape");
+
+      expect(instance.visible).toBe(false);
+      expect(instance.container.classList).not.toContain("suggestions-active");
+      expect(instance.container.querySelectorAll(".suggestions-suggestion")).toHaveLength(2);
+      vi.advanceTimersByTime(200);
+      vi.useRealTimers();
+      expect(instance.container.children).toHaveLength(0);
+      expect(instance.container.style.display).toEqual("none");
+    });
+  });
+
   describe("defaultOptions", () => {
     afterEach(() => {
       Suggestions.defaultOptions.minChars = 1;

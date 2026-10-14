@@ -858,6 +858,11 @@ export type Options<T extends string = keyof SuggestionMap> = {
   noSuggestionsHint?: string | false | null;
   autoSelectFirst?: boolean;
   /**
+   * Задержка очистки списка после закрытия, мс. Открытый список получает класс `suggestions-active`,
+   * при закрытии класс снимается сразу, а список очищается через `closeDelay` — это позволяет анимировать закрытие
+   */
+  closeDelay?: number;
+  /**
    * @deprecated Не используется: скрытое поле инициализируется, как только станет видимым
    */
   initializeInterval?: number;
