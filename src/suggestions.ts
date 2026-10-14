@@ -191,6 +191,20 @@ const announceCount = (count: number) => {
   return `Найдено ${count} ${word}`;
 };
 
+const CACHE_LIMIT = 100;
+
+/**
+ * Кладёт значение в кэш и вытесняет самые старые записи сверх `CACHE_LIMIT`
+ */
+const setLimited = <V>(cache: Map<string, V>, key: string, value: V) => {
+  cache.delete(key);
+  cache.set(key, value);
+  for (const oldestKey of cache.keys()) {
+    if (cache.size <= CACHE_LIMIT) break;
+    cache.delete(oldestKey);
+  }
+};
+
 const isAbortError = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
 type FetchResult = { data: unknown; response: Response };
@@ -596,9 +610,9 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   public selectedIndex: number;
   public currentValue: string;
   /** @internal */
-  public cachedResponse: Record<string, { suggestions: SuggestionRecord[] }>;
+  public cachedResponse: Map<string, { suggestions: SuggestionRecord[] }>;
   /** @internal */
-  public enrichmentCache: Record<string, SuggestionRecord>;
+  public enrichmentCache: Map<string, SuggestionRecord>;
   /** @internal */
   public abortController: AbortController;
   /** @internal */
@@ -651,8 +665,8 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.badQueries = [];
     this.selectedIndex = -1;
     this.currentValue = this.element.value;
-    this.cachedResponse = {};
-    this.enrichmentCache = {};
+    this.cachedResponse = new Map();
+    this.enrichmentCache = new Map();
     this.abortController = new AbortController();
     this.parentAbortController = null;
     this.fetchPhase = new Promise(() => {});
@@ -852,8 +866,8 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   // Common public methods
 
   clearCache() {
-    this.cachedResponse = {};
-    this.enrichmentCache = {};
+    this.cachedResponse = new Map();
+    this.enrichmentCache = new Map();
     this.badQueries = [];
   }
 
@@ -1084,7 +1098,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     const params = this.constructRequestParams(query, customParams);
     const cacheKey = buildCacheKey(params);
 
-    const cached = this.cachedResponse[cacheKey];
+    const cached = this.cachedResponse.get(cacheKey);
     if (cached && Array.isArray(cached.suggestions)) {
       return cached.suggestions;
     }
@@ -1118,13 +1132,13 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       if (!options.noCache) {
         if (useEnrichmentCache) {
           if (response.suggestions[0]) {
-            this.enrichmentCache[query] = response.suggestions[0];
+            setLimited(this.enrichmentCache, query, response.suggestions[0]);
           }
         } else {
           this.enrichResponse(response, query);
-          this.cachedResponse[cacheKey] = response;
+          setLimited(this.cachedResponse, cacheKey, response);
           if (options.preventBadQueries && response.suggestions.length === 0) {
-            this.badQueries.push(query);
+            this.badQueries = [...this.badQueries.slice(1 - CACHE_LIMIT), query];
           }
         }
       }
@@ -1351,7 +1365,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
    * @internal
    */
   enrichResponse(response: SuggestionsResponse, query: string) {
-    const enrichedSuggestion = this.enrichmentCache[query];
+    const enrichedSuggestion = this.enrichmentCache.get(query);
 
     if (enrichedSuggestion) {
       for (const [i, suggestion] of response.suggestions.entries()) {

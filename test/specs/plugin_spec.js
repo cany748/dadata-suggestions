@@ -545,6 +545,20 @@ describe("Typing", () => {
 
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ value: "Afghanistan" }), true);
   });
+  it("Should evict the oldest cached responses beyond the cache limit", async () => {
+    create({ deferRequestBy: 0 });
+    for (let i = 0; i <= 100; i++) {
+      type(`Q${i}`);
+      respondTo(suggestRequests().at(-1), fixtures.A);
+      await expect.poll(() => instance.suggestions.length).toBe(3);
+      instance.suggestions = [];
+    }
+
+    type("Q100");
+    expect(suggestRequests()).toHaveLength(101);
+    type("Q0");
+    expect(suggestRequests()).toHaveLength(102);
+  });
   it("Should request repeated query again when `noCache` is set", async () => {
     create({ deferRequestBy: 0, noCache: true });
     type("A");
