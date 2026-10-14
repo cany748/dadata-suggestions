@@ -901,6 +901,15 @@ describe("Public API", () => {
     });
   });
 
+  describe("type", () => {
+    it("Should recognize built-in type regardless of case", () => {
+      create({ type: "address", deferRequestBy: 0 });
+
+      expect(search("A").url).toContain("/suggest/address");
+      expect(instance.type.dataComponents).toBeDefined();
+    });
+  });
+
   describe("defaultOptions", () => {
     afterEach(() => {
       Suggestions.defaultOptions.minChars = 1;

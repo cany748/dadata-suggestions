@@ -712,6 +712,205 @@ export type SuggestionFias = SuggestionAddress & {
   planning_structure: string | null;
 };
 
+export type SuggestionCountry = {
+  /** Цифровой код страны */
+  code: string;
+  /** Буквенный код альфа-2 */
+  alfa2: string;
+  /** Буквенный код альфа-3 */
+  alfa3: string;
+  /** Краткое наименование страны */
+  name_short: string;
+  /** Полное официальное наименование страны */
+  name: string;
+};
+
+export type SuggestionCurrency = {
+  /** Цифровой код валюты */
+  code: string;
+  /** Буквенный код валюты */
+  strcode: string;
+  /** Наименование валюты */
+  name: string;
+  /** Страна, в которой эта валюта является денежной единицей */
+  country: string;
+};
+
+/** Запись справочника ОКВЭД 2 или ОКПД 2 */
+export type SuggestionClassifier = {
+  /** Индекс: раздел и код вместе */
+  idx: string;
+  /** Код раздела */
+  razdel: string;
+  /** Код */
+  kod: string;
+  /** Наименование */
+  name: string;
+};
+
+export type SuggestionFnsUnit = {
+  /** Код инспекции */
+  code: string;
+  /** Полное наименование */
+  name: string;
+  /** Краткое наименование */
+  name_short: string;
+  /** Адрес */
+  address: string;
+  /** Телефоны */
+  phone: string;
+  /** Код ОКПО и режим работы */
+  comment: string;
+  /** Получатель платежа */
+  payment_name: string;
+  /** Коды ОКТМО получателя */
+  oktmo: string;
+  /** ИНН получателя */
+  inn: string;
+  /** КПП получателя */
+  kpp: string;
+  /** Банк получателя */
+  bank_name: string;
+  /** БИК банка получателя */
+  bank_bic: string;
+  /** Корреспондентский счёт банка получателя */
+  bank_correspondent_account: string;
+  /** Номер счёта получателя */
+  bank_account: string;
+  /** Код инспекции, которая осуществляет регистрацию */
+  parent_code: string;
+  /** Наименование регистрирующей инспекции */
+  parent_name: string;
+  /** Адрес регистрирующей инспекции */
+  parent_address: string;
+  /** Телефоны регистрирующей инспекции */
+  parent_phone: string;
+  /** Режим работы регистрирующей инспекции */
+  parent_comment: string;
+};
+
+export type SuggestionFtsUnit = {
+  /** Код таможни */
+  code: string;
+  /** Полное наименование */
+  name: string;
+  /** Краткое наименование */
+  name_short: string;
+  /** ИНН */
+  inn: string;
+  /** ОГРН */
+  ogrn: string;
+  /** Код ОКПО */
+  okpo: string;
+  /** Код организационно-штатной формы */
+  osf: string;
+  /** Адрес */
+  address: string;
+  /** Телефон */
+  phone: string;
+  /** Факс */
+  fax: string;
+  /** Адрес эл. почты */
+  email: string;
+};
+
+export type SuggestionCourt = {
+  /** Код суда */
+  code: string;
+  /** Полное наименование */
+  name: string;
+  /** ИНН; есть только у судов — юридических лиц */
+  inn: string | null;
+  /** Код типа суда (MS, RS, VS…) */
+  court_type: string;
+  /** Наименование типа суда */
+  court_type_name: string;
+  /** Адрес */
+  address: string;
+  /** Юридический адрес; есть только у судов — юридических лиц */
+  legal_address: string | null;
+  /** Сайт */
+  website: string | null;
+};
+
+export type SuggestionMetro = {
+  /** КЛАДР-код города */
+  city_kladr_id: string;
+  /** ФИАС-код города */
+  city_fias_id: string;
+  /** Город */
+  city: string;
+  /** Название станции */
+  name: string;
+  /** Номер линии */
+  line_id: string;
+  /** Название линии */
+  line_name: string;
+  /** Широта */
+  geo_lat: number;
+  /** Долгота */
+  geo_lon: number;
+  /** Цвет линии в RGB */
+  color: string;
+  /** Станция закрыта */
+  is_closed: boolean;
+};
+
+export type SuggestionCarBrand = {
+  /** Идентификатор марки */
+  id: string;
+  /** Наименование марки */
+  name: string;
+  /** Наименование марки на русском */
+  name_ru: string;
+};
+
+export type SuggestionMktu = {
+  /** Класс */
+  class: string;
+  /** Уникальный номер */
+  number: string;
+  /** Наименование на русском */
+  name_ru: string;
+  /** Наименование на английском */
+  name_en: string;
+  /** Наименование на французском */
+  name_fr: string;
+};
+
+export type SuggestionPostalUnit = {
+  /** Почтовый индекс */
+  postal_code: string;
+  /** Отделение закрыто */
+  is_closed: boolean;
+  /** Тип отделения */
+  type_code: string;
+  /** Адрес одной строкой */
+  address_str: string;
+  /** КЛАДР-код населённого пункта */
+  address_kladr_id: string;
+  /** Код проверки адреса */
+  address_qc: string;
+  /** Широта */
+  geo_lat: number | null;
+  /** Долгота */
+  geo_lon: number | null;
+  /** Режим работы в понедельник */
+  schedule_mon: string | null;
+  /** Режим работы во вторник */
+  schedule_tue: string | null;
+  /** Режим работы в среду */
+  schedule_wed: string | null;
+  /** Режим работы в четверг */
+  schedule_thu: string | null;
+  /** Режим работы в пятницу */
+  schedule_fri: string | null;
+  /** Режим работы в субботу */
+  schedule_sat: string | null;
+  /** Режим работы в воскресенье */
+  schedule_sun: string | null;
+};
+
 export type SuggestionMap = {
   NAME: SuggestionName;
   ADDRESS: SuggestionAddress;
@@ -720,6 +919,17 @@ export type SuggestionMap = {
   EMAIL: SuggestionEmail;
   BANK: SuggestionBank;
   FMS: SuggestionFms;
+  COUNTRY: SuggestionCountry;
+  CURRENCY: SuggestionCurrency;
+  OKVED2: SuggestionClassifier;
+  OKPD2: SuggestionClassifier;
+  FNS_UNIT: SuggestionFnsUnit;
+  FTS_UNIT: SuggestionFtsUnit;
+  COURT: SuggestionCourt;
+  METRO: SuggestionMetro;
+  CAR_BRAND: SuggestionCarBrand;
+  MKTU: SuggestionMktu;
+  POSTAL_UNIT: SuggestionPostalUnit;
 };
 
 export type SuggestionAny = SuggestionMap[keyof SuggestionMap];
@@ -788,7 +998,7 @@ export type SuggestionsType<T> = {
 };
 
 /** Данные подсказки: для известных типов — из `SuggestionMap`, для остальных неизвестны */
-export type SuggestionData<T extends string> = T extends keyof SuggestionMap ? SuggestionMap[T] : unknown;
+export type SuggestionData<T extends string> = Uppercase<T> extends keyof SuggestionMap ? SuggestionMap[Uppercase<T>] : unknown;
 
 /** Объект ответа в духе jqXHR из suggestions-jquery */
 export type JqXhr = {
@@ -815,7 +1025,7 @@ export type ConstraintOptions = {
 };
 
 export type Options<T extends string = keyof SuggestionMap> = {
-  /** Тип подсказок: `NAME`, `ADDRESS`, `PARTY`, `EMAIL`, `BANK`, `FMS` или произвольный суффикс URL */
+  /** Тип подсказок без учёта регистра: `NAME`, `ADDRESS`, `FIAS`, `PARTY`, `EMAIL`, `BANK`, `FMS` или суффикс URL другого справочника (`country`, `metro`…) */
   type: T;
   /** API-ключ DaData */
   token?: string | null;

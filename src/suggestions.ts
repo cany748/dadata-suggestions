@@ -797,7 +797,8 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       Object.assign(this.options, suppliedOptions);
     }
 
-    this.type = Object.hasOwn(types, this.options.type) ? types[this.options.type as keyof typeof types] : Outward(this.options.type);
+    const typeName = this.options.type.toUpperCase();
+    this.type = Object.hasOwn(types, typeName) ? types[typeName as keyof typeof types] : Outward(this.options.type);
 
     // Check mandatory options
     this.requestMode = requestModes[this.options.requestMode];
@@ -1206,7 +1207,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.setUnrestrictedValues(response.suggestions);
 
     if (typeof this.options.onSuggestionsFetch === "function") {
-      const suggestions = this.options.onSuggestionsFetch.call(this.element, response.suggestions as Suggestion<SuggestionData<T>>[]);
+      const suggestions = this.options.onSuggestionsFetch.call(this.element, response.suggestions);
       if (Array.isArray(suggestions)) {
         response.suggestions = suggestions;
       }
@@ -1236,7 +1237,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     let typeFormattedValue = null;
 
     if (typeof formatSelected === "function") {
-      formattedValue = formatSelected.call(this, suggestion as Suggestion<SuggestionData<T>>);
+      formattedValue = formatSelected.call(this, suggestion);
     }
 
     if (typeof formattedValue !== "string") {
@@ -2144,15 +2145,11 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     const formatOptions = { unformattableTokens: this.type.unformattableTokens };
     const { beforeFormat } = this.options;
     const shown = beforeFormat
-      ? (beforeFormat.call(
-          this.element,
-          structuredClone(suggestion) as Suggestion<SuggestionData<T>>,
-          this.currentValue,
-        ) as SuggestionRecord)
+      ? (beforeFormat.call(this.element, structuredClone(suggestion), this.currentValue) as SuggestionRecord)
       : suggestion;
     html.push(
       formatResult
-        ? formatResult.call(this, shown.value, this.currentValue, shown as Suggestion<SuggestionData<T>>, formatOptions)
+        ? formatResult.call(this, shown.value, this.currentValue, shown, formatOptions)
         : this.formatResult(shown.value, this.currentValue, shown, formatOptions),
     );
 
