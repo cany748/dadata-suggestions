@@ -20,7 +20,7 @@ export default defineConfig({
       output: { chunkFileNames: "[name].js" },
     },
   },
-  plugins: [dts({ tsconfigPath: "./tsconfig.app.json", include: "./src/**/*", entryRoot: "./src" })],
+  plugins: [dts({ tsconfigPath: "./tsconfig.app.json", include: ["./src/**/*", "./env.d.ts"], entryRoot: "./src" })],
   test: {
     browser: {
       enabled: true,
