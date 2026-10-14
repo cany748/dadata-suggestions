@@ -591,16 +591,25 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   public element: SuggestionsInput;
   public suggestions: SuggestionRecord[];
+  /** @internal */
   public badQueries: string[];
   public selectedIndex: number;
   public currentValue: string;
+  /** @internal */
   public cachedResponse: Record<string, { suggestions: SuggestionRecord[] }>;
+  /** @internal */
   public enrichmentCache: Record<string, SuggestionRecord>;
+  /** @internal */
   public abortController: AbortController;
+  /** @internal */
   public parentAbortController: AbortController | null;
+  /** @internal */
   public fetchPhase: MaybePromise<SuggestionRecord[] | undefined>;
+  /** @internal */
   public onChangeTimeout: ReturnType<typeof setTimeout> | null;
+  /** @internal */
   public closeTimeout: ReturnType<typeof setTimeout> | null;
+  /** @internal */
   public triggering: Record<string, boolean>;
   public wrapper!: HTMLElement;
   public options: ResolvedOptions<T>;
@@ -608,21 +617,31 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   public selection: SuggestionRecord | null;
   public type!: SuggestionsType<any>;
   public status: Record<string, unknown>;
+  /** @internal */
   public currentRequest: AbortablePromise<FetchResult> | null;
   public geoLocation: GeoLocation | GeoLocation[] | null;
+  /** @internal */
   public geoLocationRequest: Promise<GeoLocation | GeoLocation[]> | undefined;
   public bounds!: Bounds;
   public constraints!: Record<string, Constraint> | HTMLElement;
   public container!: HTMLElement;
+  /** @internal */
   public liveRegion!: HTMLElement;
+  /** @internal */
   public cancelFocus: boolean;
   public visible: boolean;
+  /** @internal */
   public dropdownDisabled: boolean;
+  /** @internal */
   public disabled: boolean;
   public isMobile: boolean;
+  /** @internal */
   public helpersAbortController: AbortController | null;
+  /** @internal */
   public initialized: boolean;
+  /** @internal */
   public initializerAbortController: AbortController | null;
+  /** @internal */
   public requestMode!: (typeof requestModes)[keyof typeof requestModes];
 
   constructor(el: SuggestionsInput, options: Options<T>) {
@@ -675,6 +694,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   initialize() {
     this.initialized = true;
     this.createWrapper();
@@ -689,6 +709,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Initializes hidden element on first interaction or when it becomes visible
+   * @internal
    */
   deferInitialization() {
     this.initializerAbortController = new AbortController();
@@ -712,6 +733,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     observer.observe(this.element);
   }
 
+  /** @internal */
   cancelDeferredInitialization() {
     this.initializerAbortController?.abort();
     this.initializerAbortController = null;
@@ -736,6 +758,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     trigger(this.element, "suggestions-dispose");
   }
 
+  /** @internal */
   createWrapper() {
     const template = document.createElement("template");
     template.innerHTML = '<div class="suggestions-wrapper"/>';
@@ -746,6 +769,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.wrapper.addEventListener("mousedown", (e) => e.preventDefault());
   }
 
+  /** @internal */
   removeWrapper() {
     if (this.wrapper) {
       this.wrapper.remove();
@@ -786,6 +810,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Keeps focus in the input when `$helpers` elements are clicked, so that suggestions stay visible
+   * @internal
    */
   bindHelpers() {
     this.unbindHelpers();
@@ -803,16 +828,19 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   unbindHelpers() {
     this.helpersAbortController?.abort();
     this.helpersAbortController = null;
   }
 
+  /** @internal */
   inferIsMobile() {
     this.isMobile = innerWidth <= this.options.mobileWidth;
     this.container.classList.toggle(this.classes.mobile, this.isMobile);
   }
 
+  /** @internal */
   scrollToTop() {
     const scrollTarget = this.options.scrollOnFocus === true ? this.element : toElement(this.options.scrollOnFocus);
 
@@ -969,6 +997,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   /**
    * Looks up parent instances
    * @returns current value prepended by parents' values
+   * @internal
    */
   extendedCurrentValue(): string {
     const parentInstance = this.getParentInstance();
@@ -978,10 +1007,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return [parentValue, currentValue].filter((e) => !!e).join(" ");
   }
 
+  /** @internal */
   request(method: ServiceMethod, params?: object): AbortablePromise<FetchResult> {
     return sendRequest(this.options, method, this.type.urlSuffix, params);
   }
 
+  /** @internal */
   isQueryRequestable(query: string) {
     let result = query.length >= this.options.minChars;
 
@@ -992,6 +1023,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return result;
   }
 
+  /** @internal */
   constructRequestParams(query: string, customParams?: Record<string, unknown>) {
     const options = this.options;
     const params = typeof options.params === "function" ? options.params.call(this.element, query) : { ...options.params };
@@ -1039,6 +1071,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Same as `getSuggestions`, but returns cached suggestions synchronously
+   * @internal
    */
   fetchSuggestions(
     query: string,
@@ -1072,6 +1105,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     );
   }
 
+  /** @internal */
   handleResponse(response: unknown, query: string, cacheKey: string, requestOptions?: RequestOptions): SuggestionRecord[] | undefined {
     const options = this.options;
     const noCallbacks = requestOptions && requestOptions.noCallbacks;
@@ -1107,6 +1141,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return suggestions;
   }
 
+  /** @internal */
   doGetSuggestions(params: object, method: ServiceMethod): AbortablePromise<FetchResult> {
     const request = this.request(method, params);
 
@@ -1123,6 +1158,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return request;
   }
 
+  /** @internal */
   isBadQuery(q: string) {
     if (!this.options.preventBadQueries) {
       return false;
@@ -1136,6 +1172,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return false;
   }
 
+  /** @internal */
   abortRequest() {
     if (this.currentRequest) {
       this.currentRequest.abort();
@@ -1144,6 +1181,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Checks response format and data
+   * @internal
    */
   processResponse(response: unknown): response is SuggestionsResponse {
     if (!isPlainObject(response) || !Array.isArray(response.suggestions)) {
@@ -1163,6 +1201,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return true;
   }
 
+  /** @internal */
   verifySuggestionsFormat(suggestions: unknown[]): asserts suggestions is SuggestionRecord[] {
     if (typeof suggestions[0] === "string") {
       for (let i = 0; i < suggestions.length; i++) {
@@ -1173,6 +1212,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Gets string to set as input value
+   * @internal
    */
   getSuggestionValue(suggestion: SuggestionRecord, selectionOptions?: SelectionOptions) {
     const formatSelected = this.options.formatSelected || this.type.formatSelected;
@@ -1204,6 +1244,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return formattedValue;
   }
 
+  /** @internal */
   hasSameValues(suggestion: SuggestionRecord) {
     for (const anotherSuggestion of this.suggestions) {
       if (anotherSuggestion.value === suggestion.value && anotherSuggestion !== suggestion) {
@@ -1213,12 +1254,14 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return false;
   }
 
+  /** @internal */
   assignSuggestions(suggestions: SuggestionRecord[]) {
     this.suggestions = suggestions;
     this.suggest();
     this.selectFoundSuggestion();
   }
 
+  /** @internal */
   shouldRestrictValues() {
     // treat suggestions value as restricted only if there is one constraint
     // and restrict_value is true
@@ -1227,6 +1270,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Fills suggestion.unrestricted_value property
+   * @internal
    */
   setUnrestrictedValues(suggestions: SuggestionRecord[]) {
     const shouldRestrict = this.shouldRestrictValues();
@@ -1239,10 +1283,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   areSuggestionsSame(a: SuggestionRecord | null, b: SuggestionRecord | null) {
     return a && b && a.value === b.value && objectsEqual(a.data, b.data);
   }
 
+  /** @internal */
   getNoSuggestionsHint() {
     if (this.options.noSuggestionsHint === false) {
       return false;
@@ -1250,6 +1296,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return this.options.noSuggestionsHint || this.type.noSuggestionsHint;
   }
 
+  /** @internal */
   enrichSuggestion(suggestion: SuggestionRecord, selectionOptions?: SelectionOptions): MaybePromise<[SuggestionRecord, boolean]> {
     if (
       !this.options.enrichmentEnabled ||
@@ -1301,6 +1348,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Injects enriched suggestion into response
+   * @internal
    */
   enrichResponse(response: SuggestionsResponse, query: string) {
     const enrichedSuggestion = this.enrichmentCache[query];
@@ -1314,6 +1362,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   checkStatus() {
     const token = (this.options.token && this.options.token.trim()) || "";
     const requestKey = this.options.type + token;
@@ -1341,6 +1390,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       .catch((error: unknown) => triggerError(error));
   }
 
+  /** @internal */
   checkLocation() {
     const providedLocation = this.options.geoLocation;
 
@@ -1381,6 +1431,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return this.geoLocationRequest;
   }
 
+  /** @internal */
   constructLocationParams() {
     const params: { locations_boost?: GeoLocation[] } = {};
 
@@ -1392,6 +1443,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return params;
   }
 
+  /** @internal */
   setupBounds() {
     this.bounds = {
       from: undefined,
@@ -1401,10 +1453,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     };
   }
 
+  /** @internal */
   setBoundsOptions() {
     Object.assign(this.bounds, getBoundsRange(this.type, this.options.bounds));
   }
 
+  /** @internal */
   constructBoundsParams() {
     const params: { from_bound?: { value: string }; to_bound?: { value: string } } = {};
 
@@ -1421,6 +1475,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   /**
    * Подстраивает suggestion.value под this.bounds.own
    * Ничего не возвращает, меняет в самом suggestion
+   * @internal
    */
   checkValueBounds(suggestion: SuggestionRecord) {
     if (this.bounds.own.length === 0 || !this.type.composeValue) {
@@ -1436,10 +1491,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     suggestion.value = this.type.composeValue(this.copyDataComponents(suggestion.data, bounds));
   }
 
+  /** @internal */
   copyDataComponents<D extends Record<string, unknown>>(data: D, components: string[]) {
     return copyDataComponents(this.type, data, components);
   }
 
+  /** @internal */
   getBoundedKladrId(kladrId: string, boundsRange: string[]) {
     const boundTo = boundsRange.at(-1);
     const component = this.type.dataComponents?.find((item) => item.id === boundTo);
@@ -1452,6 +1509,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return kladrId.slice(0, Math.max(0, kladrFormat.digits)) + "0".repeat(kladrFormat.zeros || 0);
   }
 
+  /** @internal */
   bindElementEvents() {
     const { signal } = this.abortController;
     const element: HTMLElement = this.element;
@@ -1463,10 +1521,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     addEventListener("resize", () => this.inferIsMobile(), { signal });
   }
 
+  /** @internal */
   unbindElementEvents() {
     this.abortController.abort();
   }
 
+  /** @internal */
   onElementBlur() {
     // dropdown is disabled while selected suggestion is being enriched,
     // selecting again would abort the enrichment
@@ -1483,6 +1543,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   onElementFocus() {
     if (!this.cancelFocus) {
       // defer methods to allow browser update input's style before
@@ -1493,6 +1554,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.cancelFocus = false;
   }
 
+  /** @internal */
   onElementKeyDown(e: KeyboardEvent) {
     if (this.isUnavailable()) {
       return;
@@ -1574,6 +1636,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     e.preventDefault();
   }
 
+  /** @internal */
   onElementKeyUp(e: KeyboardEvent | InputEvent) {
     if (this.isUnavailable()) {
       return;
@@ -1596,6 +1659,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   proceedChangedValue() {
     // Cancel fetching, because it became obsolete
     this.abortRequest();
@@ -1611,6 +1675,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   onValueChange() {
     if (this.selection) {
       const currentSelection = this.selection;
@@ -1623,6 +1688,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.update();
   }
 
+  /** @internal */
   completeOnFocus() {
     if (this.isUnavailable() || document.activeElement !== this.element) {
       return;
@@ -1637,6 +1703,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.scrollToTop();
   }
 
+  /** @internal */
   isCursorAtEnd() {
     const valLength = this.element.value.length;
 
@@ -1651,6 +1718,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return true;
   }
 
+  /** @internal */
   setCursorAtEnd() {
     const element = this.element;
 
@@ -1674,6 +1742,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Same as `selectCurrentValue`, but selects synchronously when data is ready
+   * @internal
    */
   selectCurrentValueWhenReady(selectionOptions?: SelectionOptions): MaybePromise<number> {
     // force onValueChange to be executed if it has been deferred
@@ -1697,6 +1766,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Selects first when user interaction is not supposed
+   * @internal
    */
   selectFoundSuggestion() {
     if (!this.requestMode.userSelect) {
@@ -1707,6 +1777,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   /**
    * Selects current or first matched suggestion
    * @returns index of found suggestion
+   * @internal
    */
   findSuggestionIndex() {
     let index = this.selectedIndex;
@@ -1735,6 +1806,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Same as `select`, but selects synchronously when no enrichment request is needed
+   * @internal
    */
   selectWhenReady(index: number, selectionOptions?: SelectionOptions): MaybePromise<void> {
     // Prevent recursive execution
@@ -1762,6 +1834,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Formats and selects final (enriched) suggestion
+   * @internal
    */
   selectSuggestion(suggestion: SuggestionRecord, index: number, lastValue: string, selectionOptions: SelectionOptions) {
     // Prevent recursive execution
@@ -1806,6 +1879,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.shareWithParent(suggestion);
   }
 
+  /** @internal */
   onSelectComplete(continueSelecting?: boolean) {
     if (continueSelecting) {
       this.selectedIndex = -1;
@@ -1815,12 +1889,14 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   triggerOnSelectNothing() {
     if (!this.triggering.SelectNothing) {
       this.trigger("SelectNothing", this.currentValue);
     }
   }
 
+  /** @internal */
   trigger(event: TriggerEvent, ...args: unknown[]) {
     const callback = this.options[`on${event}`] as ((...callbackArgs: unknown[]) => void) | null | undefined;
 
@@ -1835,6 +1911,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Combobox pattern of WAI-ARIA: input controls the listbox, active option is referenced by `aria-activedescendant`
+   * @internal
    */
   setupAccessibility() {
     this.container.id = generateId("suggestions-listbox-");
@@ -1850,12 +1927,14 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.wrapper.append(this.liveRegion);
   }
 
+  /** @internal */
   removeAccessibility() {
     for (const name of ["role", "aria-autocomplete", "aria-expanded", "aria-controls", "aria-activedescendant"]) {
       this.element.removeAttribute(name);
     }
   }
 
+  /** @internal */
   updateActiveOption() {
     this.element.removeAttribute("aria-activedescendant");
 
@@ -1868,6 +1947,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   createContainer() {
     const container = document.createElement("div");
     container.className = this.options.containerClass;
@@ -1885,6 +1965,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     });
   }
 
+  /** @internal */
   showContainer() {
     const parent = this.options.floating ? document.body : this.wrapper;
     if (this.container && parent) {
@@ -1892,6 +1973,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   removeContainer() {
     if (this.options.floating && this.container) {
       this.container.remove();
@@ -1900,6 +1982,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Listen for click event on suggestions list:
+   * @internal
    */
   onSuggestionClick(e: MouseEvent) {
     if (this.dropdownDisabled) {
@@ -1924,26 +2007,31 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   // Dropdown UI methods
 
+  /** @internal */
   getSuggestionsItems() {
     if (!this.container) return [];
     return [...this.container.querySelectorAll(`.${this.classes.suggestion}`)] as HTMLElement[];
   }
 
+  /** @internal */
   toggleDropdownEnabling(enable: boolean) {
     this.dropdownDisabled = !enable;
     this.container?.toggleAttribute("disabled", !enable);
   }
 
+  /** @internal */
   disableDropdown() {
     this.toggleDropdownEnabling(false);
   }
 
+  /** @internal */
   enableDropdown() {
     this.toggleDropdownEnabling(true);
   }
 
   /**
    * Shows if there are any suggestions besides currently selected
+   * @internal
    */
   hasSuggestionsToChoose() {
     return (
@@ -1952,6 +2040,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     );
   }
 
+  /** @internal */
   suggest() {
     if (!this.requestMode.userSelect) {
       return;
@@ -2024,11 +2113,13 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Container passed to `beforeRender`; the jQuery adapter wraps it into a jQuery object
+   * @internal
    */
   getRenderContainer(): HTMLElement {
     return this.container;
   }
 
+  /** @internal */
   buildSuggestionHtml(suggestion: SuggestionRecord, ordinal: number, html: string[]) {
     html.push(
       `<div class="${this.classes.suggestion}" data-index="${ordinal}" role="option" id="${this.container.id}-${ordinal}" aria-selected="false">`,
@@ -2098,6 +2189,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   activate(index: number) {
     const selected = this.classes.selected;
 
@@ -2124,6 +2216,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return null;
   }
 
+  /** @internal */
   deactivate(restoreValue: boolean) {
     if (this.dropdownDisabled) {
       return;
@@ -2139,6 +2232,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   moveUp() {
     if (this.dropdownDisabled) {
       return;
@@ -2158,6 +2252,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.adjustScroll(this.selectedIndex - 1);
   }
 
+  /** @internal */
   moveDown() {
     if (this.dropdownDisabled) {
       return;
@@ -2170,6 +2265,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.adjustScroll(this.selectedIndex + 1);
   }
 
+  /** @internal */
   adjustScroll(index: number) {
     const activeItem = this.activate(index);
 
@@ -2193,10 +2289,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.element.value = this.suggestions[index]!.value;
   }
 
+  /** @internal */
   createConstraints() {
     this.constraints = {};
   }
 
+  /** @internal */
   setupConstraints() {
     const constraints = this.options.constraints;
 
@@ -2245,6 +2343,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
   }
 
+  /** @internal */
   constructConstraintsParams() {
     const locations: GeoLocation[] = [];
     let constraints = this.constraints;
@@ -2289,6 +2388,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Returns label of the first constraint (if any), empty string otherwise
+   * @internal
    */
   getFirstConstraintLabel() {
     if (this.constraints instanceof HTMLElement) {
@@ -2297,6 +2397,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return Object.values(this.constraints)[0]?.label ?? "";
   }
 
+  /** @internal */
   bindToParent() {
     const parentEl = this.constraints;
     if (!(parentEl instanceof HTMLElement)) return;
@@ -2321,15 +2422,18 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     parentEl.addEventListener("suggestions-dispose", () => this.onParentDispose(), { signal });
   }
 
+  /** @internal */
   unbindFromParent() {
     this.parentAbortController?.abort();
     this.parentAbortController = null;
   }
 
+  /** @internal */
   onParentDispose() {
     this.unbindFromParent();
   }
 
+  /** @internal */
   getParentInstance() {
     if (this.constraints instanceof HTMLElement) {
       return (this.constraints as SuggestionsElement)[DATA_ATTR_KEY] || null;
@@ -2337,6 +2441,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return null;
   }
 
+  /** @internal */
   shareWithParent(suggestion: SuggestionRecord) {
     const parentInstance = this.getParentInstance();
 
@@ -2350,6 +2455,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /**
    * Pick only fields that are absent in restriction
+   * @internal
    */
   getUnrestrictedData<D extends Record<string, unknown>>(data: D) {
     const restrictedKeys: string[] = [];
