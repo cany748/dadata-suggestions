@@ -30,7 +30,9 @@ const types = {
 };
 
 export const DEFAULT_OPTIONS = {
+  $helpers: null,
   autoSelectFirst: false,
+  containerClass: "suggestions-suggestions",
   count: 5,
   deferRequestBy: 100,
   enrichmentEnabled: true,
@@ -455,6 +457,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   public dropdownDisabled: boolean;
   public disabled: boolean;
   public isMobile: boolean;
+  public helpersAbortController: AbortController | null;
   public initialized: boolean;
   public initializerAbortController: AbortController | null;
   public requestMode!: (typeof requestModes)[keyof typeof requestModes];
@@ -484,6 +487,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.dropdownDisabled = false;
     this.disabled = false;
     this.isMobile = false;
+    this.helpersAbortController = null;
     this.initialized = false;
     this.initializerAbortController = null;
 
@@ -559,6 +563,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       this.unbindElementEvents();
       this.removeContainer();
       this.unbindFromParent();
+      this.unbindHelpers();
       this.removeWrapper();
     }
     trigger(this.element, "suggestions-dispose");
@@ -609,6 +614,31 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.setupConstraints();
     this.setBoundsOptions();
     this.inferIsMobile();
+    this.bindHelpers();
+  }
+
+  /**
+   * Keeps focus in the input when `$helpers` elements are clicked, so that suggestions stay visible
+   */
+  bindHelpers() {
+    this.unbindHelpers();
+    const helpers = this.options.$helpers;
+    if (!helpers) {
+      return;
+    }
+
+    this.helpersAbortController = new AbortController();
+    const { signal } = this.helpersAbortController;
+    const elements: ArrayLike<Element> =
+      typeof helpers === "string" ? document.querySelectorAll(helpers) : helpers instanceof Element ? [helpers] : helpers;
+    for (const element of Array.prototype.slice.call(elements) as Element[]) {
+      element.addEventListener("mousedown", (e) => e.preventDefault(), { signal });
+    }
+  }
+
+  unbindHelpers() {
+    this.helpersAbortController?.abort();
+    this.helpersAbortController = null;
   }
 
   inferIsMobile() {
@@ -1677,7 +1707,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   createContainer() {
     const container = document.createElement("div");
-    container.classList.add("suggestions-suggestions");
+    container.className = this.options.containerClass;
     container.style.display = "none";
 
     this.container = container;

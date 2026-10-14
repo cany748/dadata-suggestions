@@ -634,6 +634,33 @@ describe("Mouse", () => {
     await expect.poll(() => onSelect.mock.calls.length).toBe(1);
     expect(onSelect.mock.calls[0][0]).toEqual(expect.objectContaining({ value: "Andorra" }));
   });
+  it("Should keep focus in input when `$helpers` element is pressed", async () => {
+    const helper = document.createElement("button");
+    document.body.append(helper);
+    await showSuggestions({ $helpers: [helper] });
+
+    const event = mousedown(helper);
+
+    expect(event.defaultPrevented).toBe(true);
+    instance.setOptions({ $helpers: null });
+    expect(mousedown(helper).defaultPrevented).toBe(false);
+    helper.remove();
+  });
+  it("Should accept CSS selector in `$helpers`", async () => {
+    const helper = document.createElement("button");
+    helper.className = "my-helper";
+    document.body.append(helper);
+    await showSuggestions({ $helpers: ".my-helper" });
+
+    expect(mousedown(helper).defaultPrevented).toBe(true);
+    helper.remove();
+  });
+  it("Should use `containerClass` for the dropdown", async () => {
+    await showSuggestions({ containerClass: "my-suggestions" });
+
+    expect(instance.container.classList).toContain("my-suggestions");
+    expect(instance.container.classList).not.toContain("suggestions-suggestions");
+  });
   it("Should keep focus in input when suggestion is pressed", async () => {
     await showSuggestions();
 

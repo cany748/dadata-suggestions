@@ -833,6 +833,10 @@ export type Options<T extends string = keyof SuggestionMap> = {
   scrollOnFocus?: boolean | Element;
   /** Рендерить список в `body`, а не рядом с полем */
   floating?: boolean;
+  /** CSS-класс выпадающего списка */
+  containerClass?: string;
+  /** Элементы (или CSS-селектор), клик по которым не закрывает список */
+  $helpers?: string | Element | ArrayLike<Element> | null;
   /** Не уводить фокус по Tab, пока открыт список */
   tabDisabled?: boolean;
   triggerSelectOnBlur?: boolean;
