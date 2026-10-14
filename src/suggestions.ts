@@ -453,6 +453,8 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   public visible: boolean;
   public dropdownDisabled: boolean;
   public disabled: boolean;
+  public initialized: boolean;
+  public initializerAbortController: AbortController | null;
   public requestMode!: (typeof requestModes)[keyof typeof requestModes];
 
   constructor(el: HTMLInputElement, options: Options<T>) {
@@ -479,6 +481,8 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.visible = false;
     this.dropdownDisabled = false;
     this.disabled = false;
+    this.initialized = false;
+    this.initializerAbortController = null;
 
     // if it stops working, see https://stackoverflow.com/q/15738259
     // chrome is constantly changing this logic
@@ -490,6 +494,17 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.element.style.boxSizing = "border-box";
 
     (this.element as SuggestionsElement)[DATA_ATTR_KEY] = this;
+    this.setOptions();
+
+    if (this.element.getClientRects().length > 0) {
+      this.initialize();
+    } else {
+      this.deferInitialization();
+    }
+  }
+
+  initialize() {
+    this.initialized = true;
     this.createWrapper();
     this.bindElementEvents();
     this.createContainer();
@@ -499,13 +514,50 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.showContainer();
   }
 
+  /**
+   * Initializes hidden element on first interaction or when it becomes visible
+   */
+  deferInitialization() {
+    this.initializerAbortController = new AbortController();
+    const { signal } = this.initializerAbortController;
+    const onReady = () => {
+      this.cancelDeferredInitialization();
+      this.initialize();
+      this.enable();
+    };
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        onReady();
+      }
+    });
+
+    this.disabled = true;
+    for (const eventName of ["mouseover", "focus", "keydown"]) {
+      this.element.addEventListener(eventName, onReady, { signal });
+    }
+    signal.addEventListener("abort", () => observer.disconnect());
+    observer.observe(this.element);
+  }
+
+  cancelDeferredInitialization() {
+    this.initializerAbortController?.abort();
+    this.initializerAbortController = null;
+  }
+
+  isInitialized() {
+    return this.initialized;
+  }
+
   dispose() {
-    this.unbindElementEvents();
-    this.removeContainer();
-    this.unbindFromParent();
+    this.cancelDeferredInitialization();
     delete (this.element as SuggestionsElement)[DATA_ATTR_KEY];
     this.element.classList.remove("suggestions-input");
-    this.removeWrapper();
+    if (this.initialized) {
+      this.unbindElementEvents();
+      this.removeContainer();
+      this.unbindFromParent();
+      this.removeWrapper();
+    }
     trigger(this.element, "suggestions-dispose");
   }
 
@@ -545,6 +597,10 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       );
     }
 
+    if (!this.initialized) {
+      return;
+    }
+
     this.checkStatus();
     this.checkLocation();
     this.setupConstraints();
@@ -576,6 +632,10 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   clear() {
+    if (!this.initialized) {
+      return;
+    }
+
     const currentSelection = this.selection;
 
     this.clearCache();
@@ -589,6 +649,10 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   update() {
+    if (!this.initialized) {
+      return;
+    }
+
     const query = this.element.value;
 
     this.currentValue = query;
@@ -605,6 +669,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
 
     suggestion = structuredClone(suggestion);
+
+    if (!this.initialized) {
+      this.cancelDeferredInitialization();
+      this.initialize();
+      this.enable();
+    }
 
     if (this.bounds.own.length > 0) {
       this.checkValueBounds(suggestion);
