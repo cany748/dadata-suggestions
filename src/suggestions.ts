@@ -9,6 +9,7 @@ import { BANK_TYPE } from "./types/bank";
 import { FMS_TYPE } from "./types/fms";
 import { FIAS_TYPE } from "./types/fias";
 import { Outward } from "./types/outward";
+import { showPromo } from "./promo";
 import type {
   ConstraintOptions,
   FormatResultOptions,
@@ -1842,7 +1843,9 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       }
     }
 
+    html.push(`<div class="${this.classes.promo}"></div>`);
     this.container.innerHTML = html.join("");
+    showPromo(this.container.querySelector(`.${this.classes.promo}`), this.status.plan);
 
     // Select first value by default:
     if (options.autoSelectFirst && this.selectedIndex === -1) {

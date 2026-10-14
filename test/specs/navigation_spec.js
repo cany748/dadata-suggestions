@@ -185,7 +185,7 @@ describe("Keyboard", () => {
     keydown("ArrowDown");
     keydown("ArrowDown");
     expect(container.scrollTop).toBeGreaterThan(0);
-    const lastItem = container.lastElementChild;
+    const lastItem = [...container.querySelectorAll(".suggestions-suggestion")].at(-1);
     expect(lastItem.offsetTop - container.offsetTop + lastItem.offsetHeight).toBeLessThanOrEqual(
       container.scrollTop + container.clientHeight,
     );

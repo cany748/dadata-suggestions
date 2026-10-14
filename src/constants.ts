@@ -20,6 +20,7 @@ export const CLASSES = {
   hint: "suggestions-hint",
   mobile: "suggestions-mobile",
   nowrap: "suggestions-nowrap",
+  promo: "suggestions-promo",
   selected: "suggestions-selected",
   suggestion: "suggestions-suggestion",
   subtext: "suggestions-subtext",
