@@ -17,6 +17,7 @@ import type {
   JqXhr,
   Options,
   Suggestion,
+  SuggestionAddress,
   SuggestionData,
   SuggestionMap,
   SuggestionsInput,
@@ -297,6 +298,135 @@ const intersect = (array1: string[], array2: string[]) => {
     return result;
   }
   return array1.filter((el) => array2.includes(el));
+};
+
+export type RequestSettings = Pick<Options<string>, "token" | "partner" | "url" | "headers"> & { serviceUrl: string; timeout: number };
+
+const sendRequest = (
+  settings: RequestSettings,
+  method: ServiceMethod,
+  urlSuffix: string,
+  params?: object,
+): AbortablePromise<FetchResult> => {
+  const token = typeof settings.token === "string" ? settings.token.trim() : "";
+  const partner = typeof settings.partner === "string" ? settings.partner.trim() : "";
+  const { httpMethod, typeInUrl } = serviceMethods[method];
+  let url = settings.url;
+
+  if (!url) {
+    url = settings.serviceUrl;
+    if (!url.endsWith("/")) {
+      url += "/";
+    }
+    url += method;
+    if (typeInUrl) {
+      url += `/${urlSuffix}`;
+    }
+  }
+
+  const headers: Record<string, string> = httpMethod === "POST" ? { "Content-Type": "application/json" } : {};
+  Object.assign(headers, typeof settings.headers === "function" ? settings.headers() : settings.headers);
+  if (token) {
+    headers.Authorization = `Token ${token}`;
+  }
+  if (partner) {
+    headers["X-Partner"] = partner;
+  }
+  headers["X-Version"] = __VERSION__;
+
+  return fetchJson(
+    url,
+    {
+      method: httpMethod,
+      headers,
+      body: params ? serialize(params) : null,
+      // server sets Access-Control-Allow-Origin: *
+      // which requires no credentials
+      credentials: "omit",
+    },
+    settings.timeout,
+  );
+};
+
+/**
+ * Определяет местоположение пользователя по IP
+ * @returns подсказка с адресом или `null`, если определить не удалось
+ */
+export const getLocation = async (settings: Partial<RequestSettings> = {}) => {
+  const { data } = await sendRequest({ ...DEFAULT_OPTIONS, ...settings }, "iplocate/address", "");
+  const location = isPlainObject(data) && isPlainObject(data.location) ? data.location : null;
+
+  return location as Suggestion<SuggestionAddress> | null;
+};
+
+/**
+ * Части адреса типа `type` в диапазоне `bounds` (например, `city-street`)
+ */
+const getBoundsRange = (type: SuggestionsType<any>, bounds = ""): Bounds => {
+  const newBounds = bounds.trim().split("-");
+  let boundFrom: string | undefined = newBounds[0];
+  let boundTo: string | undefined = newBounds.at(-1);
+  const boundsOwn: string[] = [];
+  let boundIsOwn;
+  const boundsAll: string[] = [];
+
+  const boundsAvailable: string[] = type.dataComponents ? type.dataComponents.filter((item) => item.forBounds).map((item) => item.id) : [];
+
+  if (!boundFrom || !boundsAvailable.includes(boundFrom)) {
+    boundFrom = undefined;
+  }
+
+  if (!boundTo || !boundsAvailable.includes(boundTo)) {
+    boundTo = undefined;
+  }
+
+  if (boundFrom || boundTo) {
+    boundIsOwn = !boundFrom;
+    for (const bound of boundsAvailable) {
+      if (bound === boundFrom) boundIsOwn = true;
+      boundsAll.push(bound);
+      if (boundIsOwn) boundsOwn.push(bound);
+      if (bound === boundTo) break;
+    }
+  }
+
+  return { from: boundFrom, to: boundTo, all: boundsAll, own: boundsOwn };
+};
+
+const copyDataComponents = <D extends Record<string, unknown>>(type: SuggestionsType<any>, data: D, components: string[]) => {
+  const result: Record<string, unknown> = {};
+  const dataComponentsById = type.dataComponentsById;
+
+  if (dataComponentsById) {
+    for (const component of components) {
+      for (const field of dataComponentsById[component]?.fields ?? []) {
+        if (data[field] != null) {
+          result[field] = data[field];
+        }
+      }
+    }
+  }
+
+  return result as Partial<D>;
+};
+
+/**
+ * Значение адреса в пределах `bounds`, как его показывает поле с такой же опцией `bounds`
+ */
+export const getBoundedValue = ({
+  suggestion,
+  bounds,
+  type = "ADDRESS",
+}: {
+  suggestion: Suggestion<SuggestionAddress>;
+  bounds: string;
+  type?: "ADDRESS" | "FIAS";
+}) => {
+  const suggestionsType = types[type];
+  const { own } = getBoundsRange(suggestionsType, bounds);
+  const data = copyDataComponents(suggestionsType, suggestion.data, [...own, "city_district_fias_id"]);
+
+  return suggestionsType.composeValue(data);
 };
 
 class ConstraintLocation {
@@ -837,45 +967,8 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     return [parentValue, currentValue].filter((e) => !!e).join(" ");
   }
 
-  request(method: keyof typeof serviceMethods, params?: object): AbortablePromise<FetchResult> {
-    const token = typeof this.options.token === "string" ? this.options.token.trim() : "";
-    const partner = typeof this.options.partner === "string" ? this.options.partner.trim() : "";
-    const { httpMethod, typeInUrl } = serviceMethods[method];
-    let url = this.options.url;
-
-    if (!url) {
-      url = this.options.serviceUrl;
-      if (!/\/$/.test(url)) {
-        url += "/";
-      }
-      url += method;
-      if (typeInUrl) {
-        url += `/${this.type.urlSuffix}`;
-      }
-    }
-
-    const headers: Record<string, string> = httpMethod === "POST" ? { "Content-Type": "application/json" } : {};
-    Object.assign(headers, typeof this.options.headers === "function" ? this.options.headers() : this.options.headers);
-    if (token) {
-      headers.Authorization = `Token ${token}`;
-    }
-    if (partner) {
-      headers["X-Partner"] = partner;
-    }
-    headers["X-Version"] = Suggestions.version;
-
-    return fetchJson(
-      url,
-      {
-        method: httpMethod,
-        headers,
-        body: params ? serialize(params) : null,
-        // server sets Access-Control-Allow-Origin: *
-        // which requires no credentials
-        credentials: "omit",
-      },
-      this.options.timeout,
-    );
+  request(method: ServiceMethod, params?: object): AbortablePromise<FetchResult> {
+    return sendRequest(this.options, method, this.type.urlSuffix, params);
   }
 
   isQueryRequestable(query: string) {
@@ -1298,39 +1391,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   setBoundsOptions() {
-    const newBounds = (this.options.bounds || "").trim().split("-");
-    let boundFrom: string | undefined = newBounds[0];
-    let boundTo: string | undefined = newBounds.at(-1);
-    const boundsOwn: string[] = [];
-    let boundIsOwn;
-    const boundsAll: string[] = [];
-
-    const boundsAvailable: string[] = this.type.dataComponents
-      ? this.type.dataComponents.filter((item) => item.forBounds).map((item) => item.id)
-      : [];
-
-    if (!boundFrom || !boundsAvailable.includes(boundFrom)) {
-      boundFrom = undefined;
-    }
-
-    if (!boundTo || !boundsAvailable.includes(boundTo)) {
-      boundTo = undefined;
-    }
-
-    if (boundFrom || boundTo) {
-      boundIsOwn = !boundFrom;
-      for (const bound of boundsAvailable) {
-        if (bound === boundFrom) boundIsOwn = true;
-        boundsAll.push(bound);
-        if (boundIsOwn) boundsOwn.push(bound);
-        if (bound === boundTo) break;
-      }
-    }
-
-    this.bounds.from = boundFrom;
-    this.bounds.to = boundTo;
-    this.bounds.all = boundsAll;
-    this.bounds.own = boundsOwn;
+    Object.assign(this.bounds, getBoundsRange(this.type, this.options.bounds));
   }
 
   constructBoundsParams() {
@@ -1365,20 +1426,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   copyDataComponents<D extends Record<string, unknown>>(data: D, components: string[]) {
-    const result: Record<string, unknown> = {};
-    const dataComponentsById = this.type.dataComponentsById;
-
-    if (dataComponentsById) {
-      for (const component of components) {
-        for (const field of dataComponentsById[component]?.fields ?? []) {
-          if (data[field] != null) {
-            result[field] = data[field];
-          }
-        }
-      }
-    }
-
-    return result as Partial<D>;
+    return copyDataComponents(this.type, data, components);
   }
 
   getBoundedKladrId(kladrId: string, boundsRange: string[]) {
