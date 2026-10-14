@@ -170,6 +170,16 @@ describe("Initialization", () => {
         checkInitialized();
       });
 
+      describe("below the fold and observed as visible", function () {
+        beforeEach(async function () {
+          input.style.marginTop = "10000px";
+          await expect.poll(() => instance.isInitialized()).toBe(true);
+          helpers.returnGoodStatus(server);
+        });
+
+        checkInitialized();
+      });
+
       describe("and observed as visible", function () {
         beforeEach(async function () {
           await expect.poll(() => instance.isInitialized()).toBe(true);

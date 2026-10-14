@@ -733,11 +733,15 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       this.initialize();
       this.enable();
     };
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        onReady();
-      }
-    });
+    // the whole document as root: element below the fold is visible too
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          onReady();
+        }
+      },
+      { root: document.documentElement },
+    );
 
     this.disabled = true;
     for (const eventName of ["mouseover", "focus", "keydown"]) {
