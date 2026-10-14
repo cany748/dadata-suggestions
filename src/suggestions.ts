@@ -183,6 +183,14 @@ const toElement = (value: unknown): HTMLElement | undefined => {
   return undefined;
 };
 
+const announceCount = (count: number) => {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  const word =
+    mod10 === 1 && mod100 !== 11 ? "вариант" : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? "варианта" : "вариантов";
+  return `Найдено ${count} ${word}`;
+};
+
 const isAbortError = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
 type FetchResult = { data: unknown; response: Response };
@@ -606,6 +614,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   public bounds!: Bounds;
   public constraints!: Record<string, Constraint> | HTMLElement;
   public container!: HTMLElement;
+  public liveRegion!: HTMLElement;
   public cancelFocus: boolean;
   public visible: boolean;
   public dropdownDisabled: boolean;
@@ -675,6 +684,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.setupBounds();
     this.setOptions();
     this.showContainer();
+    this.setupAccessibility();
   }
 
   /**
@@ -720,6 +730,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       this.removeContainer();
       this.unbindFromParent();
       this.unbindHelpers();
+      this.removeAccessibility();
       this.removeWrapper();
     }
     trigger(this.element, "suggestions-dispose");
@@ -1822,6 +1833,41 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.triggering[event] = false;
   }
 
+  /**
+   * Combobox pattern of WAI-ARIA: input controls the listbox, active option is referenced by `aria-activedescendant`
+   */
+  setupAccessibility() {
+    this.container.id = generateId("suggestions-listbox-");
+    this.container.setAttribute("role", "listbox");
+    this.element.setAttribute("role", "combobox");
+    this.element.setAttribute("aria-autocomplete", "list");
+    this.element.setAttribute("aria-expanded", "false");
+    this.element.setAttribute("aria-controls", this.container.id);
+
+    this.liveRegion = document.createElement("div");
+    this.liveRegion.className = this.classes.live;
+    this.liveRegion.setAttribute("role", "status");
+    this.wrapper.append(this.liveRegion);
+  }
+
+  removeAccessibility() {
+    for (const name of ["role", "aria-autocomplete", "aria-expanded", "aria-controls", "aria-activedescendant"]) {
+      this.element.removeAttribute(name);
+    }
+  }
+
+  updateActiveOption() {
+    this.element.removeAttribute("aria-activedescendant");
+
+    for (const [i, item] of this.getSuggestionsItems().entries()) {
+      const isActive = i === this.selectedIndex;
+      item.setAttribute("aria-selected", String(isActive));
+      if (isActive && this.visible) {
+        this.element.setAttribute("aria-activedescendant", item.id);
+      }
+    }
+  }
+
   createContainer() {
     const container = document.createElement("div");
     container.className = this.options.containerClass;
@@ -1918,7 +1964,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     if (this.hasSuggestionsToChoose()) {
       // Build hint html
       if (options.hint && this.suggestions.length > 0) {
-        html.push(`<div class="${this.classes.hint}">${options.hint}</div>`);
+        html.push(`<div class="${this.classes.hint}" aria-hidden="true">${options.hint}</div>`);
       }
       this.selectedIndex = -1;
       // Build suggestions inner HTML:
@@ -1934,14 +1980,14 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     } else {
       const noSuggestionsHint = this.getNoSuggestionsHint();
       if (noSuggestionsHint) {
-        html.push(`<div class="${this.classes.hint}">${noSuggestionsHint}</div>`);
+        html.push(`<div class="${this.classes.hint}" aria-hidden="true">${noSuggestionsHint}</div>`);
       } else {
         this.hide();
         return;
       }
     }
 
-    html.push(`<div class="${this.classes.promo}"></div>`);
+    html.push(`<div class="${this.classes.promo}" aria-hidden="true"></div>`);
     this.container.innerHTML = html.join("");
     showPromo(this.container.querySelector(`.${this.classes.promo}`), this.status.plan);
 
@@ -1968,6 +2014,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.container.style.display = "";
     this.container.classList.add(this.classes.active);
     this.visible = true;
+    this.element.setAttribute("aria-expanded", "true");
+    this.updateActiveOption();
+    this.liveRegion.textContent =
+      this.suggestions.length > 0
+        ? announceCount(this.suggestions.length)
+        : (this.container.querySelector(`.${this.classes.hint}`)?.textContent ?? "");
   }
 
   /**
@@ -1978,7 +2030,9 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   buildSuggestionHtml(suggestion: SuggestionRecord, ordinal: number, html: string[]) {
-    html.push(`<div class="${this.classes.suggestion}" data-index="${ordinal}">`);
+    html.push(
+      `<div class="${this.classes.suggestion}" data-index="${ordinal}" role="option" id="${this.container.id}-${ordinal}" aria-selected="false">`,
+    );
 
     const formatResult = this.options.formatResult ?? this.type.formatResult;
     const formatOptions = { unformattableTokens: this.type.unformattableTokens };
@@ -2024,6 +2078,10 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       return;
     }
 
+    this.element.setAttribute("aria-expanded", "false");
+    this.element.removeAttribute("aria-activedescendant");
+    this.liveRegion.textContent = "";
+
     const container = this.container;
     const clear = () => {
       this.closeTimeout = null;
@@ -2052,6 +2110,8 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
       this.selectedIndex = index;
 
+      this.updateActiveOption();
+
       if (this.selectedIndex !== -1 && children.length > this.selectedIndex) {
         const activeItem = children[this.selectedIndex];
         if (activeItem) {
@@ -2073,6 +2133,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     for (const item of this.getSuggestionsItems()) {
       item.classList.remove(this.classes.selected);
     }
+    this.updateActiveOption();
     if (restoreValue) {
       this.element.value = this.currentValue;
     }
