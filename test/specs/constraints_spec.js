@@ -124,6 +124,24 @@ describe("Address constraints", function () {
     expect(server.requests[0].requestBody).toContain('"locations":[{"region":"Москва"}]');
   });
 
+  it("Should not have `locations` parameter in request after constraint is removed", function () {
+    instance.setOptions({
+      constraints: {
+        locations: {
+          region: "Москва",
+        },
+      },
+    });
+    for (const id of Object.keys(instance.constraints)) {
+      instance.removeConstraint(id);
+    }
+
+    input.value = "A";
+    instance.onValueChange();
+
+    expect(server.requests[0].requestBody).not.toContain('"locations"');
+  });
+
   it("Should have `locations` parameter in request with only `kladr_id` if it is specified", function () {
     instance.setOptions({
       constraints: {

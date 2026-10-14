@@ -41,6 +41,7 @@ export const DEFAULT_OPTIONS = {
   geoLocation: true as boolean,
   headers: null,
   hint: "Выберите вариант или продолжите ввод",
+  initializeInterval: 100,
   language: null,
   minChars: 1,
   mobileWidth: 600,
@@ -416,6 +417,9 @@ class Constraint {
 
 class Suggestions<T extends string = keyof SuggestionMap> {
   static ConstraintLocation = ConstraintLocation;
+  static version = __VERSION__;
+  /** Значения опций по умолчанию; изменения применяются к экземплярам, созданным позже */
+  static defaultOptions = DEFAULT_OPTIONS;
 
   static resetLocation() {
     locationRequest = null;
@@ -449,6 +453,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   public status: Record<string, unknown>;
   public currentRequest: AbortablePromise<FetchResult> | null;
   public geoLocation: GeoLocation | GeoLocation[] | null;
+  public geoLocationRequest: Promise<GeoLocation | GeoLocation[]> | undefined;
   public bounds!: Bounds;
   public constraints!: Record<string, Constraint> | HTMLElement;
   public container!: HTMLElement;
@@ -482,6 +487,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.status = {};
     this.currentRequest = null;
     this.geoLocation = null;
+    this.geoLocationRequest = undefined;
     this.cancelFocus = false;
     this.visible = false;
     this.dropdownDisabled = false;
@@ -816,6 +822,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     if (partner) {
       headers["X-Partner"] = partner;
     }
+    headers["X-Version"] = Suggestions.version;
 
     return fetchJson(
       url,
@@ -1182,31 +1189,40 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     const providedLocation = this.options.geoLocation;
 
     if (!this.type.geoEnabled || !providedLocation) {
+      this.geoLocationRequest = undefined;
       return;
     }
 
     this.geoLocation = detectedLocation;
     if (typeof providedLocation === "object") {
       this.geoLocation = providedLocation;
+      this.geoLocationRequest = Promise.resolve(providedLocation);
     } else {
       if (!locationRequest) {
         locationRequest = this.request("iplocate/address");
       }
 
-      locationRequest
-        .then(({ data: resp }) => {
-          const locationData = isPlainObject(resp) && isPlainObject(resp.location) ? resp.location.data : undefined;
-          if (!isPlainObject(locationData) || typeof locationData.kladr_id !== "string") {
-            return;
-          }
+      this.geoLocationRequest = locationRequest.then(({ data: resp }) => {
+        const locationData = isPlainObject(resp) && isPlainObject(resp.location) ? resp.location.data : undefined;
+        if (!isPlainObject(locationData) || typeof locationData.kladr_id !== "string") {
+          throw new Error("Location is not detected");
+        }
 
-          detectedLocation = {
-            kladr_id: locationData.kladr_id,
-          };
-          this.geoLocation = detectedLocation;
-        })
-        .catch(() => {});
+        detectedLocation = {
+          kladr_id: locationData.kladr_id,
+        };
+        this.geoLocation = detectedLocation;
+        return detectedLocation;
+      });
+      this.geoLocationRequest.catch(() => {});
     }
+  }
+
+  /**
+   * Промис с местоположением, которое передаётся в запросы; `undefined`, если геолокация выключена
+   */
+  async getGeoLocation() {
+    return this.geoLocationRequest;
   }
 
   constructLocationParams() {
@@ -2016,6 +2032,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       for (const constraint of Array.isArray(constraints) ? constraints : [constraints]) {
         this.addConstraint(constraint);
       }
+    }
+  }
+
+  removeConstraint(id: string) {
+    if (!(this.constraints instanceof HTMLElement)) {
+      delete this.constraints[id];
     }
   }
 

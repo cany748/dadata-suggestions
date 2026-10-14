@@ -84,6 +84,28 @@ describe("Geolocation", function () {
     expect(server.requests[1].url).toContain("iplocate/address");
   });
 
+  it("Should resolve `getGeoLocation()` with detected location", async () => {
+    server.respond("GET", /iplocate\/address/, [
+      200,
+      { "Content-type": "application/json" },
+      JSON.stringify({ location: { data: { kladr_id: "7700000000000" }, value: "1.2.3.4" } }),
+    ]);
+
+    await expect(instance.getGeoLocation()).resolves.toEqual({ kladr_id: "7700000000000" });
+  });
+
+  it("Should reject `getGeoLocation()` when location is not detected", async () => {
+    server.respond("GET", /iplocate\/address/, [200, { "Content-type": "application/json" }, JSON.stringify({ location: null })]);
+
+    await expect(instance.getGeoLocation()).rejects.toThrow();
+  });
+
+  it("Should resolve `getGeoLocation()` with location from options", async () => {
+    instance.setOptions({ geoLocation: { kladr_id: "50" } });
+
+    await expect(instance.getGeoLocation()).resolves.toEqual({ kladr_id: "50" });
+  });
+
   it("Should send location with request", async () => {
     server.respond("GET", /iplocate\/address/, [
       200,

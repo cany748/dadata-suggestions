@@ -827,6 +827,10 @@ export type Options<T extends string = keyof SuggestionMap> = {
   /** Текст, когда ничего не найдено; `false` — скрыть список */
   noSuggestionsHint?: string | false | null;
   autoSelectFirst?: boolean;
+  /**
+   * @deprecated Не используется: скрытое поле инициализируется, как только станет видимым
+   */
+  initializeInterval?: number;
   /** Ширина экрана, до которой включается мобильный режим */
   mobileWidth?: number;
   /** В мобильном режиме прокручивать к полю (`true`) или к указанному элементу при фокусе */

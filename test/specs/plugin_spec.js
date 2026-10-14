@@ -369,6 +369,23 @@ describe("Base features", function () {
       expect(server.requests[0].requestHeaders["X-my-header"]).toEqual("blabla");
     });
 
+    it("Should include version info in requests", function () {
+      input.value = "jam";
+      instance.onValueChange();
+
+      expect(server.requests[0].requestHeaders["X-Version"]).toMatch(/^\d+\.\d+\.\d+/);
+    });
+
+    it("Should overwrite custom HTTP headers with ones used by plugin", function () {
+      instance.setOptions({
+        headers: { "X-Version": "blabla" },
+      });
+      input.value = "jam";
+      instance.onValueChange();
+
+      expect(server.requests[0].requestHeaders["X-Version"]).toEqual(Suggestions.version);
+    });
+
     it("Should send requests without credentials", () => {
       input.value = "jam";
       instance.onValueChange();
@@ -822,6 +839,21 @@ describe("Public API", () => {
     instance?.dispose();
     input.remove();
     server.restore();
+  });
+
+  describe("defaultOptions", () => {
+    afterEach(() => {
+      Suggestions.defaultOptions.minChars = 1;
+    });
+
+    it("Should apply changed defaults to new instances", () => {
+      Suggestions.defaultOptions.minChars = 3;
+      create({ deferRequestBy: 0 });
+
+      search("Al");
+
+      expect(suggestRequests()).toHaveLength(0);
+    });
   });
 
   describe("disable() / enable()", () => {
