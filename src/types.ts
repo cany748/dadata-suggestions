@@ -801,6 +801,9 @@ export type JqXhr = {
   getAllResponseHeaders: () => string;
 };
 
+/** Поле, к которому подключаются подсказки */
+export type SuggestionsInput = HTMLInputElement | HTMLTextAreaElement;
+
 export type GeoLocation = Record<string, string | number>;
 
 export type ConstraintOptions = {
@@ -825,7 +828,7 @@ export type Options<T extends string = keyof SuggestionMap> = {
   /** Дополнительные HTTP-заголовки или функция, которая возвращает их перед каждым запросом */
   headers?: Record<string, string> | (() => Record<string, string>) | null;
   /** Дополнительные параметры тела запроса */
-  params?: Record<string, unknown> | ((this: HTMLInputElement, query: string) => Record<string, unknown>);
+  params?: Record<string, unknown> | ((this: SuggestionsInput, query: string) => Record<string, unknown>);
   /** Имя параметра запроса с введённым текстом */
   paramName?: string;
   count?: number;
@@ -883,16 +886,16 @@ export type Options<T extends string = keyof SuggestionMap> = {
       ) => string)
     | null;
   formatSelected?: ((this: Suggestions<T>, suggestion: Suggestion<SuggestionData<T>>) => string | null) | null;
-  beforeRender?: (this: HTMLInputElement, container: HTMLElement) => void;
-  onSearchStart?: (this: HTMLInputElement, params: Record<string, unknown>) => void | boolean;
-  onSearchComplete?: (this: HTMLInputElement, query: string, suggestions: Suggestion<SuggestionData<T>>[] | undefined) => void;
+  beforeRender?: (this: SuggestionsInput, container: HTMLElement) => void;
+  onSearchStart?: (this: SuggestionsInput, params: Record<string, unknown>) => void | boolean;
+  onSearchComplete?: (this: SuggestionsInput, query: string, suggestions: Suggestion<SuggestionData<T>>[] | undefined) => void;
   /**
    * Ошибка запроса. `query` — `null` для запроса статуса.
    * Аргументы `xhr`, `textStatus` и `errorThrown` повторяют `$.ajax().fail()`, `error` — исходная ошибка:
    * `HttpError`, `TypeError` при сетевой ошибке или `DOMException` `"TimeoutError"`
    */
   onSearchError?: (
-    this: HTMLInputElement,
+    this: SuggestionsInput,
     query: string | null,
     xhr: JqXhr,
     textStatus: string,
@@ -900,8 +903,8 @@ export type Options<T extends string = keyof SuggestionMap> = {
     error: unknown,
   ) => void;
   onSuggestionsFetch?:
-    ((this: HTMLInputElement, suggestions: Suggestion<SuggestionData<T>>[]) => Suggestion<SuggestionData<T>>[] | void) | null;
-  onSelect?: ((this: HTMLInputElement, suggestion: Suggestion<SuggestionData<T>>, changed: boolean) => void) | null;
-  onSelectNothing?: ((this: HTMLInputElement, query: string) => void) | null;
-  onInvalidateSelection?: ((this: HTMLInputElement, suggestion: Suggestion<SuggestionData<T>>) => void) | null;
+    ((this: SuggestionsInput, suggestions: Suggestion<SuggestionData<T>>[]) => Suggestion<SuggestionData<T>>[] | void) | null;
+  onSelect?: ((this: SuggestionsInput, suggestion: Suggestion<SuggestionData<T>>, changed: boolean) => void) | null;
+  onSelectNothing?: ((this: SuggestionsInput, query: string) => void) | null;
+  onInvalidateSelection?: ((this: SuggestionsInput, suggestion: Suggestion<SuggestionData<T>>) => void) | null;
 };

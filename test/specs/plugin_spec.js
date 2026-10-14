@@ -962,3 +962,37 @@ describe("Public API", () => {
     expect(document.querySelector(".suggestions-hint")).toBeNull();
   });
 });
+
+describe("Textarea", () => {
+  let textarea, instance, server;
+
+  beforeEach(() => {
+    Suggestions.resetTokens();
+    server = helpers.createServer();
+    textarea = document.createElement("textarea");
+    document.body.append(textarea);
+    instance = new Suggestions(textarea, { serviceUrl: "/some/url", type: "country", geoLocation: false, deferRequestBy: 0 });
+    helpers.returnGoodStatus(server);
+  });
+
+  afterEach(() => {
+    instance.dispose();
+    textarea.remove();
+    server.restore();
+  });
+
+  it("Should show suggestions and select one by Enter", async () => {
+    const onSelect = vi.fn();
+    instance.setOptions({ onSelect });
+    textarea.value = "Al";
+    textarea.dispatchEvent(new Event("input"));
+    server.respond(helpers.responseFor([{ value: "Albania", data: "Al" }]));
+    await expect.poll(() => instance.visible).toBe(true);
+
+    helpers.keydown(textarea, "ArrowDown");
+    helpers.hitEnter(textarea);
+
+    await expect.poll(() => onSelect).toHaveBeenCalledWith(expect.objectContaining({ value: "Albania" }), true);
+    expect(textarea.value).toEqual("Albania");
+  });
+});

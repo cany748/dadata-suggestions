@@ -1,6 +1,6 @@
 import { DATA_ATTR_KEY } from "./constants";
 import { Suggestions } from "./suggestions";
-import type { Options } from "./types";
+import type { Options, SuggestionsInput } from "./types";
 
 type JQueryCollection = ArrayLike<HTMLElement> & {
   first: () => JQueryCollection;
@@ -85,7 +85,7 @@ export const installJQueryPlugin = ($: JQueryStatic) => {
           instance?.dispose();
           // the instance is stored on the element and returned by `$(element).suggestions()`
           // eslint-disable-next-line no-new
-          new Suggestions(element as HTMLInputElement, options);
+          new Suggestions(element as SuggestionsInput, options);
         }
       });
     },

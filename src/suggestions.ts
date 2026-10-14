@@ -19,6 +19,7 @@ import type {
   Suggestion,
   SuggestionData,
   SuggestionMap,
+  SuggestionsInput,
   SuggestionsType,
 } from "./types";
 
@@ -449,7 +450,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     statusRequests = {};
   }
 
-  public element: HTMLInputElement;
+  public element: SuggestionsInput;
   public suggestions: SuggestionRecord[];
   public badQueries: string[];
   public selectedIndex: number;
@@ -483,7 +484,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   public initializerAbortController: AbortController | null;
   public requestMode!: (typeof requestModes)[keyof typeof requestModes];
 
-  constructor(el: HTMLInputElement, options: Options<T>) {
+  constructor(el: SuggestionsInput, options: Options<T>) {
     // Shared variables:
     this.element = el;
     this.suggestions = [];
@@ -1359,11 +1360,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   bindElementEvents() {
     const { signal } = this.abortController;
-    this.element.addEventListener("keydown", (e) => this.onElementKeyDown(e), { signal });
-    this.element.addEventListener("keyup", (e) => this.onElementKeyUp(e), { signal });
-    this.element.addEventListener("input", (e) => this.onElementKeyUp(e), { signal });
-    this.element.addEventListener("blur", () => this.onElementBlur(), { signal });
-    this.element.addEventListener("focus", () => this.onElementFocus(), { signal });
+    const element: HTMLElement = this.element;
+    element.addEventListener("keydown", (e) => this.onElementKeyDown(e), { signal });
+    element.addEventListener("keyup", (e) => this.onElementKeyUp(e), { signal });
+    element.addEventListener("input", (e) => this.onElementKeyUp(e), { signal });
+    element.addEventListener("blur", () => this.onElementBlur(), { signal });
+    element.addEventListener("focus", () => this.onElementFocus(), { signal });
     addEventListener("resize", () => this.inferIsMobile(), { signal });
   }
 
