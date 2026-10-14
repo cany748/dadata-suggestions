@@ -23,17 +23,20 @@
       "types": "./dist/jquery.d.ts",
       "import": "./dist/jquery.js"
     },
+    "./iife": "./dist/dadata-suggestions.iife.js",
     "./style.css": "./dist/dadata-suggestions.css"
   },
   "main": "./dist/dadata-suggestions.js",
   "module": "./dist/dadata-suggestions.js",
+  "unpkg": "./dist/dadata-suggestions.iife.js",
+  "jsdelivr": "./dist/dadata-suggestions.iife.js",
   "types": "./dist/main.d.ts",
   "files": [
     "dist"
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --mode iife",
     "preview": "vite preview",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
