@@ -19,6 +19,10 @@
       "types": "./dist/main.d.ts",
       "import": "./dist/dadata-suggestions.js"
     },
+    "./jquery": {
+      "types": "./dist/jquery.d.ts",
+      "import": "./dist/jquery.js"
+    },
     "./style.css": "./dist/dadata-suggestions.css"
   },
   "main": "./dist/dadata-suggestions.js",
@@ -45,6 +49,7 @@
     "@vitest/browser": "^5.0.3",
     "@vitest/browser-playwright": "^5.0.3",
     "@vitest/coverage-v8": "^5.0.3",
+    "jquery": "^4.0.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "unplugin-dts": "^1.1.2",
     "vite": "^8.3.4",

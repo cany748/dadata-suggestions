@@ -12,7 +12,13 @@ export default defineConfig({
     __VERSION__: JSON.stringify(pkg.version),
   },
   build: {
-    lib: { entry: "./src/main.ts", formats: ["es"], fileName: "dadata-suggestions" },
+    lib: {
+      entry: { "dadata-suggestions": "./src/main.ts", jquery: "./src/jquery.ts" },
+      formats: ["es"],
+    },
+    rolldownOptions: {
+      output: { chunkFileNames: "[name].js" },
+    },
   },
   plugins: [dts({ tsconfigPath: "./tsconfig.app.json", include: "./src/**/*", entryRoot: "./src" })],
   test: {

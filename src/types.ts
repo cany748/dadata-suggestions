@@ -844,8 +844,8 @@ export type Options<T extends string = keyof SuggestionMap> = {
   geoLocation?: boolean | GeoLocation | GeoLocation[];
   /** Диапазон частей адреса, например `city-street` */
   bounds?: string;
-  /** Ограничения поиска или родительское поле (элемент или CSS-селектор) */
-  constraints?: string | HTMLElement | ConstraintOptions | ConstraintOptions[] | null;
+  /** Ограничения поиска или родительское поле (элемент, CSS-селектор или jQuery-коллекция) */
+  constraints?: string | HTMLElement | ArrayLike<HTMLElement> | ConstraintOptions | ConstraintOptions[] | null;
   /** Убирать из значения подсказки части, заданные ограничением */
   restrict_value?: boolean;
   /** Подсказка над списком; `false` — не показывать */
@@ -860,7 +860,7 @@ export type Options<T extends string = keyof SuggestionMap> = {
   /** Ширина экрана, до которой включается мобильный режим */
   mobileWidth?: number;
   /** В мобильном режиме прокручивать к полю (`true`) или к указанному элементу при фокусе */
-  scrollOnFocus?: boolean | Element;
+  scrollOnFocus?: boolean | HTMLElement | ArrayLike<HTMLElement>;
   /** Рендерить список в `body`, а не рядом с полем */
   floating?: boolean;
   /** CSS-класс выпадающего списка */

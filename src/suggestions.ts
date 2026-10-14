@@ -167,6 +167,19 @@ const describeError = (error: unknown, response?: Response): [JqXhr, string, str
 // eslint-disable-next-line unicorn/prefer-keyboard-event-key
 const getKey = (e: KeyboardEvent) => e.key || KEY_CODES[e.which || e.keyCode];
 
+/**
+ * Element itself or the first element of a jQuery collection
+ */
+const toElement = (value: unknown): HTMLElement | undefined => {
+  if (value instanceof HTMLElement) {
+    return value;
+  }
+  if (typeof value === "object" && value !== null && "length" in value && 0 in value && value[0] instanceof HTMLElement) {
+    return value[0];
+  }
+  return undefined;
+};
+
 const isAbortError = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
 type FetchResult = { data: unknown; response: Response };
@@ -656,9 +669,9 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   scrollToTop() {
-    const scrollTarget = this.options.scrollOnFocus === true ? this.element : this.options.scrollOnFocus;
+    const scrollTarget = this.options.scrollOnFocus === true ? this.element : toElement(this.options.scrollOnFocus);
 
-    if (scrollTarget instanceof Element) {
+    if (scrollTarget) {
       scrollTarget.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
@@ -1860,13 +1873,20 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
 
     if (typeof options.beforeRender === "function") {
-      options.beforeRender.call(this.element, this.container);
+      options.beforeRender.call(this.element, this.getRenderContainer());
     }
 
     if (this.container) {
       this.container.style.display = "";
     }
     this.visible = true;
+  }
+
+  /**
+   * Container passed to `beforeRender`; the jQuery adapter wraps it into a jQuery object
+   */
+  getRenderContainer(): HTMLElement {
+    return this.container;
   }
 
   buildSuggestionHtml(suggestion: SuggestionRecord, ordinal: number, html: string[]) {
@@ -2017,11 +2037,13 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       return;
     }
 
-    // Constraints can be: element, selector, or constraint object(s)
-    if (typeof constraints === "string" || constraints instanceof HTMLElement) {
+    const constraintsElement = toElement(constraints);
+
+    // Constraints can be: element, selector, jQuery collection or constraint object(s)
+    if (typeof constraints === "string" || constraintsElement) {
       // Constraint is an element or selector - find parent suggestions instance
-      const parentEl =
-        typeof constraints === "string" ? document.querySelector<SuggestionsElement>(constraints) : (constraints as SuggestionsElement);
+      const parentEl: SuggestionsElement | null =
+        typeof constraints === "string" ? document.querySelector<SuggestionsElement>(constraints) : (constraintsElement ?? null);
       if (parentEl && parentEl !== this.element) {
         const parentInstance = parentEl[DATA_ATTR_KEY];
         if (parentInstance) {
@@ -2034,7 +2056,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       // Constraint is an object or array of objects
       this.unbindFromParent();
       this.constraints = {};
-      for (const constraint of Array.isArray(constraints) ? constraints : [constraints]) {
+      for (const constraint of Array.isArray(constraints) ? constraints : [constraints as ConstraintOptions]) {
         this.addConstraint(constraint);
       }
     }
