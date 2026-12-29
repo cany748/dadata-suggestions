@@ -126,4 +126,54 @@ describe("jQuery plugin", () => {
     $parent.suggestions("dispose");
     $parent.remove();
   });
+
+  it("Should store instance in jQuery data until dispose", () => {
+    const instance = create();
+    expect($input.data("suggestions")).toBe(instance);
+
+    const second = create();
+    expect($input.data("suggestions")).toBe(second);
+
+    second.dispose();
+    expect($input.data("suggestions")).toBeUndefined();
+  });
+
+  it("Should request suggestions on events triggered with jQuery", () => {
+    create();
+    const suggestRequests = () => server.requests.filter((request) => request.url.includes("/suggest/"));
+
+    $input.val("A").trigger("input");
+    expect(suggestRequests()).toHaveLength(1);
+
+    $input.val("Al").trigger("keyup");
+    expect(suggestRequests()).toHaveLength(2);
+  });
+
+  it("Should navigate with `keydown` triggered with jQuery", async () => {
+    const instance = create();
+    await showSuggestions(instance);
+
+    $input.trigger($.Event("keydown", { which: 40 }));
+
+    expect(instance.selectedIndex).toBe(0);
+  });
+
+  it("Should handle native keydown once", async () => {
+    const instance = create();
+    await showSuggestions(instance);
+
+    helpers.keydown(input, "ArrowDown");
+
+    expect(instance.selectedIndex).toBe(0);
+  });
+
+  it("Should ignore events triggered with jQuery after dispose", () => {
+    create();
+    $input.suggestions("dispose");
+    server.requests.length = 0;
+
+    $input.val("A").trigger("input");
+
+    expect(server.requests).toHaveLength(0);
+  });
 });

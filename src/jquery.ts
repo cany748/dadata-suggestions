@@ -5,6 +5,10 @@ import type { Options, SuggestionsInput } from "./types";
 type JQueryCollection = ArrayLike<HTMLElement> & {
   first: () => JQueryCollection;
   each: (callback: (index: number, element: HTMLElement) => void) => JQueryCollection;
+  on: (events: string, handler: (event: any) => void) => unknown;
+  off: (events: string, handler: (event: any) => void) => unknown;
+  data: (key: string, value: unknown) => unknown;
+  removeData: (key: string) => unknown;
 };
 
 type JQueryEvent = { originalEvent?: Event; handleObj: { handler: (...args: unknown[]) => unknown } };
@@ -18,7 +22,38 @@ export type JQueryStatic = {
 
 const EVENTS = ["select", "selectnothing", "invalidateselection", "fixdata", "set", "clear", "dispose"];
 
+const KEYBOARD_EVENTS = "keydown keyup input";
+
 type SuggestionsElement = HTMLElement & { [DATA_ATTR_KEY]?: Suggestions<string> };
+
+/**
+ * Связывает экземпляр с jQuery: `$(input).data("suggestions")` и события, вызванные через `$(input).trigger()`,
+ * которые jQuery не передаёт обработчикам из `addEventListener`
+ */
+const connectInstance = ($: JQueryStatic, element: HTMLElement, instance: Suggestions<any>) => {
+  const $element = $(element);
+  const onTriggered = (event: KeyboardEvent & { originalEvent?: Event }) => {
+    if (event.originalEvent) {
+      return;
+    }
+    if (event.type === "keydown") {
+      instance.onElementKeyDown(event);
+    } else {
+      instance.onElementKeyUp(event);
+    }
+  };
+
+  $element.data(DATA_ATTR_KEY, instance);
+  $element.on(KEYBOARD_EVENTS, onTriggered);
+  element.addEventListener(
+    "suggestions-dispose",
+    () => {
+      $element.removeData(DATA_ATTR_KEY);
+      $element.off(KEYBOARD_EVENTS, onTriggered);
+    },
+    { once: true },
+  );
+};
 
 /**
  * Подключает `$.fn.suggestions` и `$.Suggestions`, как в suggestions-jquery.
@@ -83,9 +118,7 @@ export const installJQueryPlugin = ($: JQueryStatic) => {
           }
         } else {
           instance?.dispose();
-          // the instance is stored on the element and returned by `$(element).suggestions()`
-          // eslint-disable-next-line no-new
-          new Suggestions(element as SuggestionsInput, options);
+          connectInstance($, element, new Suggestions(element as SuggestionsInput, options));
         }
       });
     },
