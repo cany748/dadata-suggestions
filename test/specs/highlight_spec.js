@@ -516,4 +516,28 @@ describe("Highlight suggestions", function () {
       '<span class="suggestions-value"><span class="suggestions-nowrap">г <strong>Казань</strong></span>, <span class="suggestions-nowrap">тер ГСК <strong>Эсперан</strong>товский (<strong>Эсперан</strong>то)</span></span>',
     );
   });
+
+  it.each(["PARTY", "BANK"])("Should escape address of %s in mobile view", async (type) => {
+    instance.setOptions({ type, geoLocation: false, mobileWidth: 20_000 });
+    input.value = "A";
+    instance.onValueChange();
+
+    server.respond(helpers.responseFor([{ value: "A", data: { address: { value: "<img src=x>" } } }]));
+    await expect.poll(() => instance.visible).toBe(true);
+
+    expect(instance.container.querySelector("img")).toBeNull();
+    expect(instance.container.textContent).toContain("<img src=x>");
+  });
+
+  it("Should escape status of suggestion", async () => {
+    input.value = "A";
+    instance.onValueChange();
+    const status = '"><img src=x>';
+
+    server.respond(helpers.responseFor([{ value: "A", data: { state: { status } } }]));
+    await expect.poll(() => instance.visible).toBe(true);
+
+    expect(instance.container.querySelector("img")).toBeNull();
+    expect(instance.container.querySelector(".suggestions-value").dataset.suggestionStatus).toEqual(status);
+  });
 });

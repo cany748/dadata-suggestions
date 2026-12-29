@@ -1,5 +1,5 @@
 import { WORD_DELIMITERS } from "../constants";
-import { highlightMatches } from "../utils";
+import { escapeHtml, highlightMatches } from "../utils";
 import { matchers } from "../matchers";
 import type { FormatResultOptions, Suggestion, SuggestionParty, SuggestionsType } from "../types";
 import type { Suggestions } from "../suggestions";
@@ -91,7 +91,7 @@ export const PARTY_TYPE = {
     if (address) {
       address = address.replace(/^(?:\d{6}|Россия),\s+/i, "");
       address = this.isMobile
-        ? address.replace(new RegExp(`^([^${WORD_DELIMITERS}]+[${WORD_DELIMITERS}]+[^${WORD_DELIMITERS}]+).*`), "$1")
+        ? escapeHtml(address.replace(new RegExp(`^([^${WORD_DELIMITERS}]+[${WORD_DELIMITERS}]+[^${WORD_DELIMITERS}]+).*`), "$1"))
         : highlightMatches(address, currentValue, {
             unformattableTokens: ADDRESS_STOPWORDS,
           });

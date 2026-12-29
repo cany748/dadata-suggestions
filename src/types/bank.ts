@@ -1,7 +1,7 @@
 import { WORD_DELIMITERS } from "../constants";
 import { matchers } from "../matchers";
 import type { SuggestionBank, SuggestionsType } from "../types";
-import { highlightMatches } from "../utils";
+import { escapeHtml, highlightMatches } from "../utils";
 import { ADDRESS_COMPONENTS, ADDRESS_STOPWORDS } from "./address";
 
 const BANK_TYPE = {
@@ -28,7 +28,7 @@ const BANK_TYPE = {
     if (address) {
       address = address.replace(/^\d{6}(?: РОССИЯ)?, /i, "");
       address = this.isMobile
-        ? address.replace(new RegExp(`^([^${WORD_DELIMITERS}]+[${WORD_DELIMITERS}]+[^${WORD_DELIMITERS}]+).*`), "$1")
+        ? escapeHtml(address.replace(new RegExp(`^([^${WORD_DELIMITERS}]+[${WORD_DELIMITERS}]+[^${WORD_DELIMITERS}]+).*`), "$1"))
         : highlightMatches(address, currentValue, {
             unformattableTokens: ADDRESS_STOPWORDS,
           });

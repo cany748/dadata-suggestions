@@ -1,4 +1,14 @@
-import { buildCacheKey, generateId, highlightMatches, isPlainObject, makeSuggestionLabel, objectsEqual, serialize, trigger } from "./utils";
+import {
+  buildCacheKey,
+  escapeHtml,
+  generateId,
+  highlightMatches,
+  isPlainObject,
+  makeSuggestionLabel,
+  objectsEqual,
+  serialize,
+  trigger,
+} from "./utils";
 import { CLASSES, DATA_ATTR_KEY, KEYS, KEY_CODES } from "./constants";
 
 import { ADDRESS_TYPE } from "./types/address";
@@ -2185,7 +2195,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     const state = suggestion.data?.state;
     const status = isPlainObject(state) && typeof state.status === "string" ? state.status : undefined;
 
-    return `<span class="${this.classes.value}"${status ? ` data-suggestion-status="${status}"` : ""}>${value}</span>`;
+    return `<span class="${this.classes.value}"${status ? ` data-suggestion-status="${escapeHtml(status)}"` : ""}>${value}</span>`;
   }
 
   formatResult(value: string, currentValue: string, suggestion: SuggestionRecord, options: FormatResultOptions) {

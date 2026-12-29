@@ -214,7 +214,7 @@ const escapeHtmlMap = {
   "/": "&#x2F;",
 } as const;
 
-const escapeHtml = (str: string) => str.replaceAll(/[&<>"'/]/g, (ch) => escapeHtmlMap[ch as keyof typeof escapeHtmlMap]);
+export const escapeHtml = (str: string) => str.replaceAll(/[&<>"'/]/g, (ch) => escapeHtmlMap[ch as keyof typeof escapeHtmlMap]);
 
 /**
  * Makes HTML contents for suggestion item
