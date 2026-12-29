@@ -1084,7 +1084,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
             this.fetchPhase = suggestions;
           }
         })
-        .catch(() => {});
+        .catch((error: unknown) => {
+          if (this.fetchPhase === fetchPhase) {
+            this.fetchPhase = undefined;
+          }
+          reportError(error);
+        });
     }
   }
 

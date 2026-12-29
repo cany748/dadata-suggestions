@@ -197,6 +197,37 @@ describe("Input value tracking", () => {
   });
 });
 
+describe("Errors in callbacks", () => {
+  it("Should report error thrown while rendering fetched suggestions", async () => {
+    const reportError = vi.spyOn(globalThis, "reportError").mockImplementation(() => {});
+    Suggestions.resetTokens();
+    const server = helpers.createServer();
+    const input = document.createElement("input");
+    document.body.append(input);
+    const error = new Error("formatResult failed");
+    const instance = new Suggestions(input, {
+      serviceUrl: "/some/url",
+      type: "country",
+      deferRequestBy: 0,
+      formatResult: () => {
+        throw error;
+      },
+    });
+    helpers.returnGoodStatus(server);
+
+    input.value = "A";
+    input.dispatchEvent(new Event("input"));
+    server.respond(helpers.responseFor([{ value: "Albania", data: {} }]));
+
+    await expect.poll(() => reportError.mock.calls).toEqual([[error]]);
+    await expect(instance.selectCurrentValue()).resolves.toBe(-1);
+    instance.dispose();
+    input.remove();
+    server.restore();
+    reportError.mockRestore();
+  });
+});
+
 describe("Dispose", () => {
   let input, server, parentInput, parentInstance;
   const serviceUrl = "/some/url";
