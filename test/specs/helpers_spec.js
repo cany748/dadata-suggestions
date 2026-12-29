@@ -53,4 +53,11 @@ describe("getBoundedValue", () => {
     expect(getBoundedValue({ suggestion, bounds: "city-street" })).toEqual("г Москва, ул Тверская");
     expect(getBoundedValue({ suggestion, bounds: "street" })).toEqual("ул Тверская");
   });
+
+  it("Should include city district only when it is the only bound", () => {
+    const data = { ...suggestion.data, city_district_with_type: "Тверской р-н", city_district_fias_id: "123" };
+
+    expect(getBoundedValue({ suggestion: { ...suggestion, data }, bounds: "city-street" })).toEqual("г Москва, ул Тверская");
+    expect(getBoundedValue({ suggestion: { ...suggestion, data }, bounds: "city_district" })).toEqual("Тверской р-н");
+  });
 });

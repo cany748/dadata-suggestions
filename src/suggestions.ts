@@ -433,6 +433,20 @@ const copyDataComponents = <D extends Record<string, unknown>>(type: Suggestions
 };
 
 /**
+ * Значение, составленное только из частей `ownBounds`
+ */
+const composeBoundedValue = (
+  type: SuggestionsType<any> & Required<Pick<SuggestionsType<any>, "composeValue">>,
+  data: Record<string, unknown>,
+  ownBounds: string[],
+) => {
+  // если поле показывает только район города, то для корректного формирования нужен city_district_fias_id
+  const components = ownBounds.length === 1 && ownBounds[0] === "city_district" ? [...ownBounds, "city_district_fias_id"] : ownBounds;
+
+  return type.composeValue(copyDataComponents(type, data, components));
+};
+
+/**
  * Значение адреса в пределах `bounds`, как его показывает поле с такой же опцией `bounds`
  */
 export const getBoundedValue = ({
@@ -446,9 +460,8 @@ export const getBoundedValue = ({
 }) => {
   const suggestionsType = types[type];
   const { own } = getBoundsRange(suggestionsType, bounds);
-  const data = copyDataComponents(suggestionsType, suggestion.data, [...own, "city_district_fias_id"]);
 
-  return suggestionsType.composeValue(data);
+  return composeBoundedValue(suggestionsType, suggestion.data, own);
 };
 
 class ConstraintLocation {
@@ -1505,17 +1518,12 @@ class Suggestions<T extends string = keyof SuggestionMap> {
    * @internal
    */
   checkValueBounds(suggestion: SuggestionRecord) {
-    if (this.bounds.own.length === 0 || !this.type.composeValue) {
+    const { composeValue } = this.type;
+    if (this.bounds.own.length === 0 || !composeValue) {
       return;
     }
 
-    const bounds = [...this.bounds.own];
-    // если роль текущего инстанса плагина показывать только район города
-    // то для корректного формировния нужен city_district_fias_id
-    if (bounds.length === 1 && bounds[0] === "city_district") {
-      bounds.push("city_district_fias_id");
-    }
-    suggestion.value = this.type.composeValue(this.copyDataComponents(suggestion.data, bounds));
+    suggestion.value = composeBoundedValue({ ...this.type, composeValue }, suggestion.data, this.bounds.own);
   }
 
   /** @internal */
