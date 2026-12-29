@@ -21,7 +21,7 @@
 - `Suggestions.version`, `Suggestions.defaultOptions`, заголовок `X-Version`.
 - Мобильный режим и опция `scrollOnFocus`.
 - Опции `$helpers`, `containerClass`, `initializeInterval`.
-- Тип подсказок `FIAS`.
+- Тип подсказок `FIAS`. В отличие от suggestions-jquery, в составленном адресе остаются тип корпуса и строение.
 - Промо-блок для бесплатного тарифа.
 - jQuery-плагин `$.fn.suggestions` (`@cany748/dadata-suggestions/jquery`), родитель в `constraints` в виде jQuery-коллекции.
 
@@ -41,6 +41,8 @@
 ### Исправления
 
 - Декларации типов собираются без ошибки `TS2882`.
+- `setOptions({ geoLocation: false })` убирает местоположение из запросов, а поздний ответ по IP не заменяет явно заданное значение.
+- Статус подсказки экранируется в HTML.
 
 ## 0.4.0
 
