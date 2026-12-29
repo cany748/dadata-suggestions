@@ -636,8 +636,8 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   public geoLocation: GeoLocation | GeoLocation[] | null;
   /** @internal */
   public geoLocationRequest: Promise<GeoLocation | GeoLocation[]> | undefined;
-  public bounds!: Bounds;
-  public constraints!: Record<string, Constraint> | HTMLElement;
+  public bounds: Bounds;
+  public constraints: Record<string, Constraint> | HTMLElement;
   public container!: HTMLElement;
   /** @internal */
   public liveRegion!: HTMLElement;
@@ -686,6 +686,8 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.disabled = false;
     this.isMobile = false;
     this.helpersAbortController = null;
+    this.bounds = { from: undefined, to: undefined, all: [], own: [] };
+    this.constraints = {};
     this.initialized = false;
     this.initializerAbortController = null;
 
@@ -714,9 +716,11 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.createWrapper();
     this.bindElementEvents();
     this.createContainer();
-    this.createConstraints();
-    this.setupBounds();
-    this.setOptions();
+    // parent could be created later than this hidden element
+    if (this.getParentElement()) {
+      this.setupConstraints();
+    }
+    this.applyOptions();
     this.showContainer();
     this.setupAccessibility();
   }
@@ -731,22 +735,25 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     const onReady = () => {
       this.cancelDeferredInitialization();
       this.initialize();
-      this.enable();
     };
-    // the whole document as root: element below the fold is visible too
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          onReady();
-        }
-      },
-      { root: document.documentElement },
-    );
+    const observer = new ResizeObserver(() => {
+      if (this.element.getClientRects().length > 0) {
+        onReady();
+      }
+    });
 
-    this.disabled = true;
-    for (const eventName of ["mouseover", "focus", "keydown"]) {
+    for (const eventName of ["mouseover", "keydown"]) {
       this.element.addEventListener(eventName, onReady, { signal });
     }
+    this.element.addEventListener(
+      "focus",
+      () => {
+        onReady();
+        // listeners added while the event is being dispatched are not called for it
+        this.onElementFocus();
+      },
+      { signal },
+    );
     signal.addEventListener("abort", () => observer.disconnect());
     observer.observe(this.element);
   }
@@ -815,14 +822,20 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       );
     }
 
-    if (!this.initialized) {
-      return;
-    }
-
-    this.checkStatus();
-    this.checkLocation();
     this.setupConstraints();
     this.setBoundsOptions();
+    if (this.initialized) {
+      this.applyOptions();
+    }
+  }
+
+  /**
+   * Applies options that send requests or need the dropdown
+   * @internal
+   */
+  applyOptions() {
+    this.checkStatus();
+    this.checkLocation();
     this.inferIsMobile();
     this.bindHelpers();
   }
@@ -909,14 +922,10 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   isUnavailable() {
-    return this.disabled;
+    return this.disabled || !this.initialized;
   }
 
   clear() {
-    if (!this.initialized) {
-      return;
-    }
-
     const currentSelection = this.selection;
 
     this.clearCache();
@@ -954,7 +963,6 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     if (!this.initialized) {
       this.cancelDeferredInitialization();
       this.initialize();
-      this.enable();
     }
 
     if (this.bounds.own.length > 0) {
@@ -1460,16 +1468,6 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     }
 
     return params;
-  }
-
-  /** @internal */
-  setupBounds() {
-    this.bounds = {
-      from: undefined,
-      to: undefined,
-      all: [],
-      own: [],
-    };
   }
 
   /** @internal */
@@ -2305,9 +2303,16 @@ class Suggestions<T extends string = keyof SuggestionMap> {
     this.element.value = this.suggestions[index]!.value;
   }
 
-  /** @internal */
-  createConstraints() {
-    this.constraints = {};
+  /**
+   * Element or selector passed as `constraints` refers to the parent suggestions
+   * @internal
+   */
+  getParentElement(): SuggestionsElement | null {
+    const { constraints } = this.options;
+    if (typeof constraints === "string") {
+      return document.querySelector<SuggestionsElement>(constraints);
+    }
+    return toElement(constraints) ?? null;
   }
 
   /** @internal */
@@ -2320,13 +2325,10 @@ class Suggestions<T extends string = keyof SuggestionMap> {
       return;
     }
 
-    const constraintsElement = toElement(constraints);
-
     // Constraints can be: element, selector, jQuery collection or constraint object(s)
-    if (typeof constraints === "string" || constraintsElement) {
+    const parentEl = this.getParentElement();
+    if (typeof constraints === "string" || parentEl) {
       // Constraint is an element or selector - find parent suggestions instance
-      const parentEl: SuggestionsElement | null =
-        typeof constraints === "string" ? document.querySelector<SuggestionsElement>(constraints) : (constraintsElement ?? null);
       if (parentEl && parentEl !== this.element) {
         const parentInstance = parentEl[DATA_ATTR_KEY];
         if (parentInstance) {
