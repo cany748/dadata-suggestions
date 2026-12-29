@@ -131,4 +131,14 @@ describe("Bounds", function () {
     expect(instance.selection.data.street).toBeUndefined();
     expect(instance.selection.data.kladr_id).toEqual("7102200100200");
   });
+
+  it("Should reset bounds with `null`", function () {
+    instance.setOptions({ bounds: "city" });
+
+    instance.setOptions({ bounds: null });
+    input.value = "Jam";
+    instance.onValueChange();
+
+    expect(server.requests[0].requestBody).not.toContain("_bound");
+  });
 });

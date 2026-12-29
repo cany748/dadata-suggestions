@@ -1057,7 +1057,7 @@ export type Options<T extends string = keyof SuggestionMap> = {
   /** `true` — определить местоположение по IP; объект или массив — передать как есть */
   geoLocation?: boolean | GeoLocation | GeoLocation[];
   /** Диапазон частей адреса, например `city-street` */
-  bounds?: string;
+  bounds?: string | null;
   /** Ограничения поиска или родительское поле (элемент, CSS-селектор или jQuery-коллекция) */
   constraints?: string | HTMLElement | ArrayLike<HTMLElement> | ConstraintOptions | ConstraintOptions[] | null;
   /** Убирать из значения подсказки части, заданные ограничением */

@@ -1477,7 +1477,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
 
   /** @internal */
   setBoundsOptions() {
-    Object.assign(this.bounds, getBoundsRange(this.type, this.options.bounds));
+    Object.assign(this.bounds, getBoundsRange(this.type, this.options.bounds ?? ""));
   }
 
   /** @internal */
