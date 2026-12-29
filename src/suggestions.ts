@@ -939,13 +939,13 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   }
 
   update() {
-    if (!this.initialized) {
-      return;
-    }
-
     const query = this.element.value;
 
     this.currentValue = query;
+    if (this.isUnavailable()) {
+      return;
+    }
+
     if (this.isQueryRequestable(query)) {
       this.updateSuggestions(query);
     } else {

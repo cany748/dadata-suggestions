@@ -941,6 +941,20 @@ describe("Public API", () => {
       input.dispatchEvent(new Event("input"));
       expect(suggestRequests()).toHaveLength(2);
     });
+
+    it("Should not request suggestions for input deferred before disable", async () => {
+      create({ deferRequestBy: 10 });
+      input.value = "A";
+      input.dispatchEvent(new Event("input"));
+
+      instance.disable();
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
+
+      expect(suggestRequests()).toHaveLength(0);
+    });
+
     it("Should request suggestions again after enable", () => {
       create({ deferRequestBy: 0 });
       instance.disable();
