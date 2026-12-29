@@ -589,7 +589,7 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   static ConstraintLocation = ConstraintLocation;
   static version = __VERSION__;
   /** Значения опций по умолчанию; изменения применяются к экземплярам, созданным позже */
-  static defaultOptions = DEFAULT_OPTIONS;
+  static defaultOptions: Partial<Options<string>> = DEFAULT_OPTIONS;
 
   static resetLocation() {
     locationRequest = null;
