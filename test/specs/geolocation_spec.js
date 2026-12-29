@@ -236,4 +236,24 @@ describe("Geolocation boost", () => {
 
     expect(requestBody).toContain(boost);
   });
+
+  it("Should not send detected location after `geoLocation` is turned off", () => {
+    instance.setOptions({ geoLocation: false });
+
+    expect(search("Ac").requestBody).not.toContain("locations_boost");
+  });
+
+  it("Should keep location set by option while detection is pending", async () => {
+    Suggestions.resetLocation();
+    instance.setOptions({ geoLocation: true });
+    const detection = instance.getGeoLocation();
+
+    instance.setOptions({ geoLocation: { kladr_id: "50" } });
+    server.requests
+      .findLast((request) => request.url.includes("/iplocate/"))
+      .respond(200, {}, JSON.stringify({ location: { data: { kladr_id: "7700000000000" } } }));
+    await detection;
+
+    expect(search("Ab").requestBody).toContain('"locations_boost":[{"kladr_id":"50"}]');
+  });
 });

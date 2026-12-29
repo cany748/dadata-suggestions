@@ -1426,21 +1426,22 @@ class Suggestions<T extends string = keyof SuggestionMap> {
   checkLocation() {
     const providedLocation = this.options.geoLocation;
 
+    this.geoLocation = null;
+    this.geoLocationRequest = undefined;
     if (!this.type.geoEnabled || !providedLocation) {
-      this.geoLocationRequest = undefined;
       return;
     }
 
-    this.geoLocation = detectedLocation;
     if (typeof providedLocation === "object") {
       this.geoLocation = providedLocation;
       this.geoLocationRequest = Promise.resolve(providedLocation);
     } else {
+      this.geoLocation = detectedLocation;
       if (!locationRequest) {
         locationRequest = this.request("iplocate/address");
       }
 
-      this.geoLocationRequest = locationRequest.then(({ data: resp }) => {
+      const geoLocationRequest = locationRequest.then(({ data: resp }) => {
         const locationData = isPlainObject(resp) && isPlainObject(resp.location) ? resp.location.data : undefined;
         if (!isPlainObject(locationData) || typeof locationData.kladr_id !== "string") {
           throw new Error("Location is not detected");
@@ -1449,10 +1450,14 @@ class Suggestions<T extends string = keyof SuggestionMap> {
         detectedLocation = {
           kladr_id: locationData.kladr_id,
         };
-        this.geoLocation = detectedLocation;
+        // options could be changed while the location was being detected
+        if (this.geoLocationRequest === geoLocationRequest) {
+          this.geoLocation = detectedLocation;
+        }
         return detectedLocation;
       });
-      this.geoLocationRequest.catch(() => {});
+      geoLocationRequest.catch(() => {});
+      this.geoLocationRequest = geoLocationRequest;
     }
   }
 
