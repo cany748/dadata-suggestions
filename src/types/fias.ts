@@ -126,7 +126,7 @@ const FIAS_COMPONENTS = [
   },
   {
     id: "house",
-    fields: ["house", "house_type", "block", "building_type", "building"],
+    fields: ["house", "house_type", "block_type", "block", "building_type", "building"],
     forBounds: true,
     forLocations: false,
     kladrFormat: { digits: 19 },
@@ -144,7 +144,7 @@ const composeValue = (data: Partial<SuggestionFias>, options?: ComposeValueOptio
   const planningStructure =
     data.planning_structure_with_type || join([data.planning_structure_type, data.planning_structure]) || data.planning_structure_type_full;
   const street = data.street_with_type || join([data.street_type, data.street]) || data.street_type_full;
-  const house = join([data.house_type, data.house, data.block_type, data.block]);
+  const house = join([data.house_type, data.house, data.block_type, data.block, data.building_type, data.building]);
   const flat = join([data.flat_type, data.flat]);
   const postalBox = data.postal_box && `а/я ${data.postal_box}`;
 

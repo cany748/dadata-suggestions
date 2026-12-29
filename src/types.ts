@@ -710,6 +710,10 @@ export type SuggestionFias = SuggestionAddress & {
   planning_structure_type_full: string | null;
   /** Элемент планировочной структуры */
   planning_structure: string | null;
+  /** Тип строения (сокращённый) */
+  building_type: string | null;
+  /** Строение */
+  building: string | null;
 };
 
 export type SuggestionCountry = {

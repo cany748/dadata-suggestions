@@ -89,4 +89,24 @@ describe("Fias", function () {
 
     expect(server.requests.length).toEqual(0);
   });
+
+  it("Should keep block and building in value composed within bounds", function () {
+    instance.setOptions({ bounds: "street-house" });
+
+    instance.setSuggestion({
+      value: "г Самара, ул Ленина, д 1 к 2 стр 3",
+      data: {
+        city_with_type: "г Самара",
+        street_with_type: "ул Ленина",
+        house_type: "д",
+        house: "1",
+        block_type: "к",
+        block: "2",
+        building_type: "стр",
+        building: "3",
+      },
+    });
+
+    expect(input.value).toEqual("ул Ленина, д 1 к 2 стр 3");
+  });
 });
